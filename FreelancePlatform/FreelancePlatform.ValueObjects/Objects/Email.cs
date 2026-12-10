@@ -1,4 +1,4 @@
-﻿using FreelancePlatform.ValueObjects.Base;
+using FreelancePlatform.ValueObjects.Base;
 using FreelancePlatform.ValueObjects.Validators;
 
 namespace FreelancePlatform.ValueObjects.Objects;
@@ -12,9 +12,10 @@ public sealed class Email : ValueObject<string>
     private static string Validate(string value)
     {
         Guard.AgainstEmpty(value, nameof(Email));
-        Guard.AgainstInvalidEmail(value);
+        var normalizedValue = value.Trim();
+        Guard.AgainstInvalidEmail(normalizedValue);
 
-        return value.Trim().ToLower();
+        return normalizedValue.ToLowerInvariant();
     }
 
     public static implicit operator string(Email email) => email.Value;
