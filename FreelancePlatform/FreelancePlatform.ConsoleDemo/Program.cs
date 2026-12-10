@@ -2,6 +2,12 @@
 using FreelancePlatform.Domain.Enums;
 using FreelancePlatform.ValueObjects.Objects;
 
+if (args.Contains("--db-smoke-test", StringComparer.OrdinalIgnoreCase))
+{
+    await FreelancePlatform.ConsoleDemo.PersistenceSmokeTest.RunAsync();
+    return;
+}
+
 try
 {
     Console.WriteLine("ДЕМО ФРИЛАНС-БИРЖИ\n");

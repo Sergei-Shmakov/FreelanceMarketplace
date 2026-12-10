@@ -1,0 +1,135 @@
+using FreelancePlatform.Domain.Entities;
+using FreelancePlatform.Domain.Enums;
+using FreelancePlatform.Infrastructure.EntityFramework;
+using FreelancePlatform.Infrastructure.EntityFramework.Repositories;
+using FreelancePlatform.ValueObjects.Objects;
+using Microsoft.EntityFrameworkCore;
+
+namespace FreelancePlatform.ConsoleDemo;
+
+public static class PersistenceSmokeTest
+{
+    public static async Task RunAsync()
+    {
+        var connectionString =
+            Environment.GetEnvironmentVariable("FREELANCEPLATFORM_CONNECTION_STRING");
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "Не задана переменная окружения FREELANCEPLATFORM_CONNECTION_STRING.");
+        }
+
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(connectionString)
+            .Options;
+
+        await using var context = new ApplicationDbContext(options);
+        await using var transaction = await context.Database.BeginTransactionAsync();
+
+        try
+        {
+            var id = Random.Shared.Next(1_000_000, int.MaxValue - 10);
+
+            var client = new User(
+                id,
+                new UserName("Тестовый заказчик"),
+                new Email($"client-{id}@example.test"),
+                new PasswordHash("smoke-test-hash"),
+                UserRole.Client);
+
+            var freelancer = new User(
+                id + 1,
+                new UserName("Тестовый исполнитель"),
+                new Email($"freelancer-{id}@example.test"),
+                new PasswordHash("smoke-test-hash"),
+                UserRole.Freelancer);
+
+            freelancer.AddSkill(new Skill(
+                id + 2,
+                new Title("Тестовый навык")));
+
+            freelancer.AddPortfolioItem(new PortfolioItem(
+                id + 3,
+                new Title("Тестовый проект"),
+                new Description("Элемент портфолио для проверки сохранения."),
+                new ImageUrl("https://example.test/portfolio.png")));
+
+            var userRepository = new EFUserRepository(context);
+
+            await userRepository.AddAsync(client);
+            await userRepository.AddAsync(freelancer);
+
+            context.ChangeTracker.Clear();
+
+            var loadedClient = await userRepository.GetByIdAsync(client.Id)
+                ?? throw new InvalidOperationException("Не удалось прочитать заказчика из БД.");
+
+            var loadedFreelancer = await userRepository.GetByIdAsync(freelancer.Id)
+                ?? throw new InvalidOperationException("Не удалось прочитать исполнителя из БД.");
+
+            if (loadedFreelancer.Skills.Count != 1 ||
+                loadedFreelancer.Portfolio.Count != 1)
+            {
+                throw new InvalidOperationException(
+                    "Навыки или портфолио не загрузились вместе с пользователем.");
+            }
+
+            var order = new Order(
+                id + 4,
+                loadedClient,
+                new Title("Проверка сохранения заказа"),
+                new Description("Тестовая запись, которая будет отменена транзакцией."),
+                new Money(1250m),
+                new CategoryName("Тестирование"));
+
+            order.AddProposal(new Proposal(
+                id + 5,
+                order,
+                loadedFreelancer,
+                new Description("Тестовый отклик."),
+                new Money(1100m)));
+
+            var orderRepository = new EFOrderRepository(context);
+            await orderRepository.AddAsync(order);
+
+            context.ChangeTracker.Clear();
+
+            var loadedOrder = await orderRepository.GetByIdAsync(order.Id)
+                ?? throw new InvalidOperationException("Не удалось прочитать заказ из БД.");
+
+            if (loadedOrder.Proposals.Count != 1 ||
+                loadedOrder.Proposals.Single().Freelancer.Id != freelancer.Id)
+            {
+                throw new InvalidOperationException(
+                    "Отклик или связанный исполнитель не загрузились вместе с заказом.");
+            }
+
+            loadedOrder.Complete();
+            await orderRepository.UpdateAsync(loadedOrder);
+
+            context.ChangeTracker.Clear();
+
+            var updatedOrder = await orderRepository.GetByIdAsync(order.Id)
+                ?? throw new InvalidOperationException("Не удалось повторно прочитать заказ.");
+
+            if (updatedOrder.Status != OrderStatus.Completed)
+            {
+                throw new InvalidOperationException(
+                    "Изменение статуса заказа не сохранилось в PostgreSQL.");
+            }
+
+            Console.WriteLine("Проверка EF Core завершилась успешно:");
+            Console.WriteLine("- пользователь сохранён и прочитан;");
+            Console.WriteLine("- навыки и портфолио сохранены и загружены;");
+            Console.WriteLine("- заказ и отклик сохранены и прочитаны;");
+            Console.WriteLine("- связанный исполнитель загружен;");
+            Console.WriteLine("- изменение статуса заказа сохранено;");
+            Console.WriteLine("Тестовые записи будут отменены через Rollback.");
+        }
+        finally
+        {
+            await transaction.RollbackAsync();
+        }
+    }
+}
