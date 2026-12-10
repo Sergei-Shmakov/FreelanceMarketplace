@@ -48,16 +48,19 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         builder.HasMany<Skill>("_skills")
             .WithOne()
             .HasForeignKey("UserId")
+            .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany<PortfolioItem>("_portfolio")
             .WithOne()
             .HasForeignKey("UserId")
+            .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany<Review>("_reviews")
             .WithOne(x => x.TargetUser)
             .HasForeignKey("TargetUserId")
+            .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
