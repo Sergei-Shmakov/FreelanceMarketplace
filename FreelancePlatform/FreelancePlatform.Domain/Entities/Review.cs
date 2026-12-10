@@ -1,4 +1,4 @@
-﻿using FreelancePlatform.Domain.Base;
+using FreelancePlatform.Domain.Base;
 using FreelancePlatform.ValueObjects.Objects;
 
 namespace FreelancePlatform.Domain.Entities;
@@ -12,6 +12,15 @@ public class Review : Entity<int>
 
     public int Rating { get; private set; }
     public ReviewComment Comment { get; private set; }
+
+    // Используется ORM при загрузке отзыва из базы данных.
+    private Review() : base()
+    {
+        Contract = null!;
+        Reviewer = null!;
+        TargetUser = null!;
+        Comment = null!;
+    }
 
     public Review(
         int id,

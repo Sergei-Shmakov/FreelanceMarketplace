@@ -1,4 +1,4 @@
-﻿using FreelancePlatform.Domain.Base;
+using FreelancePlatform.Domain.Base;
 using FreelancePlatform.Domain.Enums;
 
 namespace FreelancePlatform.Domain.Entities;
@@ -15,6 +15,14 @@ public class Contract : Entity<int>
     public DateTime StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
 
+    // Используется ORM при загрузке контракта из базы данных.
+    private Contract() : base()
+    {
+        Order = null!;
+        Client = null!;
+        Freelancer = null!;
+    }
+
     public Contract(
         int id,
         Order order,
@@ -25,14 +33,14 @@ public class Contract : Entity<int>
         Client = client;
         Freelancer = freelancer;
 
-        StartedAt = DateTime.Now;
+        StartedAt = DateTime.UtcNow;
         Status = ContractStatus.InProgress;
     }
 
     public void Complete()
     {
         Status = ContractStatus.Completed;
-        CompletedAt = DateTime.Now;
+        CompletedAt = DateTime.UtcNow;
 
         Order.Complete();
     }

@@ -1,4 +1,4 @@
-﻿using FreelancePlatform.Domain.Base;
+using FreelancePlatform.Domain.Base;
 using FreelancePlatform.Domain.Enums;
 using FreelancePlatform.ValueObjects.Objects;
 
@@ -13,6 +13,15 @@ public class Proposal : Entity<int>
     public Money ProposedPrice { get; private set; }
 
     public ProposalStatus Status { get; private set; }
+
+    // Используется ORM при загрузке отклика из базы данных.
+    private Proposal() : base()
+    {
+        Order = null!;
+        Freelancer = null!;
+        Message = null!;
+        ProposedPrice = null!;
+    }
 
     public Proposal(
         int id,

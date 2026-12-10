@@ -1,10 +1,16 @@
-﻿namespace FreelancePlatform.Domain.Base;
+namespace FreelancePlatform.Domain.Base;
 
-/// базовая сущность
-
+/// <summary>
+/// Базовая сущность доменной модели.
+/// </summary>
 public abstract class Entity<TId>
 {
-    public TId Id { get; protected set; }
+    public TId Id { get; protected set; } = default!;
+
+    // Используется ORM при материализации сущностей из базы данных.
+    protected Entity()
+    {
+    }
 
     protected Entity(TId id)
     {

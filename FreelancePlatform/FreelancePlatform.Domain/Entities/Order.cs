@@ -1,7 +1,6 @@
-﻿using FreelancePlatform.Domain.Base;
+using FreelancePlatform.Domain.Base;
 using FreelancePlatform.Domain.Enums;
 using FreelancePlatform.ValueObjects.Objects;
-using static System.Net.WebRequestMethods;
 
 namespace FreelancePlatform.Domain.Entities;
 
@@ -18,6 +17,16 @@ public class Order : Entity<int>
     public OrderStatus Status { get; private set; }
 
     public IReadOnlyCollection<Proposal> Proposals => _proposals.AsReadOnly();
+
+    // Используется ORM при загрузке заказа из базы данных.
+    private Order() : base()
+    {
+        Client = null!;
+        Title = null!;
+        Description = null!;
+        Budget = null!;
+        Category = null!;
+    }
 
     public Order(
         int id,

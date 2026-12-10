@@ -1,5 +1,7 @@
-﻿using FreelancePlatform.ValueObjects.Base;
+using FreelancePlatform.ValueObjects.Base;
 using FreelancePlatform.ValueObjects.Validators;
+
+namespace FreelancePlatform.ValueObjects.Objects;
 
 public sealed class Money : ValueObject<decimal>
 {

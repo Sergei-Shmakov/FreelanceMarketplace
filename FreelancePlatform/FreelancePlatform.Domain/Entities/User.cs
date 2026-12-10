@@ -1,4 +1,4 @@
-﻿using FreelancePlatform.Domain.Base;
+using FreelancePlatform.Domain.Base;
 using FreelancePlatform.Domain.Enums;
 using FreelancePlatform.ValueObjects.Objects;
 
@@ -23,6 +23,14 @@ public class User : Entity<int>
         _reviews.Count == 0
             ? 0m
             : Math.Round(_reviews.Average(x => (decimal)x.Rating), 2);
+
+    // Используется ORM при загрузке пользователя из базы данных.
+    private User() : base()
+    {
+        Name = null!;
+        Email = null!;
+        PasswordHash = null!;
+    }
 
     public User(
         int id,
