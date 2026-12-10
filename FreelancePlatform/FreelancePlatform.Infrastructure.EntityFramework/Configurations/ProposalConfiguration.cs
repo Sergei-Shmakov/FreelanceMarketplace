@@ -32,5 +32,10 @@ public sealed class ProposalConfiguration : IEntityTypeConfiguration<Proposal>
             .WithMany()
             .HasForeignKey("FreelancerId")
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Один исполнитель может отправить только один отклик на конкретный заказ.
+        builder.HasIndex("OrderId", "FreelancerId")
+            .IsUnique()
+            .HasDatabaseName("IX_Proposals_OrderId_FreelancerId");
     }
 }

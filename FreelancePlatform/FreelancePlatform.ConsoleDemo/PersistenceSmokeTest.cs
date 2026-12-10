@@ -133,6 +133,33 @@ public static class PersistenceSmokeTest
                     "Отклик или связанный исполнитель не загрузились вместе с заказом.");
             }
 
+            // Проверяем, что составной уникальный индекс запрещает повторный отклик.
+            loadedOrder.AddProposal(new Proposal(
+                id + 8,
+                loadedOrder,
+                loadedOrder.Proposals.Single().Freelancer,
+                new Description("Повторный тестовый отклик."),
+                new Money(1050m)));
+
+            try
+            {
+                await orderRepository.UpdateAsync(loadedOrder);
+
+                throw new InvalidOperationException(
+                    "База данных разрешила повторный отклик того же исполнителя на заказ.");
+            }
+            catch (DbUpdateException exception)
+                when (exception.GetBaseException() is PostgresException postgresException &&
+                      postgresException.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                context.ChangeTracker.Clear();
+                Console.WriteLine("- повторный отклик отклонён уникальным индексом PostgreSQL;");
+            }
+
+            loadedOrder = await orderRepository.GetByIdAsync(order.Id)
+                ?? throw new InvalidOperationException(
+                    "Не удалось повторно прочитать заказ после проверки уникальности отклика.");
+
             loadedOrder.Complete();
             await orderRepository.UpdateAsync(loadedOrder);
 
