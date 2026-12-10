@@ -8,6 +8,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\FreelancePlatform.Domain\FreelancePlatform.Domain.csproj" />
     <ProjectReference Include="..\FreelancePlatform.ValueObjects\FreelancePlatform.ValueObjects.csproj" />
     <ProjectReference Include="..\FreelancePlatform.Infrastructure.EntityFramework\FreelancePlatform.Infrastructure.EntityFramework.csproj" />
