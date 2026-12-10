@@ -12,6 +12,8 @@ public sealed class EFUserRepository(ApplicationDbContext context) : IUserReposi
             .Include("_skills")
             .Include("_portfolio")
             .Include("_reviews")
+            .Include("_reviews.Contract")
+            .Include("_reviews.Reviewer")
             .FirstOrDefaultAsync(user => user.Id == id);
     }
 

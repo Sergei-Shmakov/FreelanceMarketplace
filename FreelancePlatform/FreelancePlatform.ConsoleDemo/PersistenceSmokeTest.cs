@@ -4,6 +4,7 @@ using FreelancePlatform.Infrastructure.EntityFramework;
 using FreelancePlatform.Infrastructure.EntityFramework.Repositories;
 using FreelancePlatform.ValueObjects.Objects;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace FreelancePlatform.ConsoleDemo;
 
@@ -57,6 +58,15 @@ public static class PersistenceSmokeTest
 
             var userRepository = new EFUserRepository(context);
 
+            var missingUser = await userRepository.GetByIdAsync(id + 9);
+            if (missingUser is not null)
+            {
+                throw new InvalidOperationException(
+                    "По несуществующему идентификатору ожидался null.");
+            }
+
+            Console.WriteLine("- отсутствующий пользователь корректно возвращает null;");
+
             await userRepository.AddAsync(client);
             await userRepository.AddAsync(freelancer);
 
@@ -75,7 +85,6 @@ public static class PersistenceSmokeTest
                     "Навыки или портфолио не загрузились вместе с пользователем.");
             }
 
-            // Проверяем обновление загруженного пользователя и добавление дочернего объекта.
             loadedFreelancer.AddSkill(new Skill(
                 id + 6,
                 new Title("Дополнительный тестовый навык")));
@@ -136,6 +145,31 @@ public static class PersistenceSmokeTest
             {
                 throw new InvalidOperationException(
                     "Изменение статуса заказа не сохранилось в PostgreSQL.");
+            }
+
+            // Проверяем уникальный индекс Email на стороне PostgreSQL.
+            context.ChangeTracker.Clear();
+
+            var duplicateEmailUser = new User(
+                id + 7,
+                new UserName("Дубликат Email"),
+                new Email($"client-{id}@example.test"),
+                new PasswordHash("smoke-test-hash"),
+                UserRole.Client);
+
+            try
+            {
+                await userRepository.AddAsync(duplicateEmailUser);
+
+                throw new InvalidOperationException(
+                    "База данных разрешила добавить пользователя с повторным Email.");
+            }
+            catch (DbUpdateException exception)
+                when (exception.GetBaseException() is PostgresException postgresException &&
+                      postgresException.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                context.ChangeTracker.Clear();
+                Console.WriteLine("- повторный Email отклонён уникальным индексом PostgreSQL;");
             }
 
             Console.WriteLine("Проверка EF Core завершилась успешно:");
