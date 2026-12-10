@@ -23,7 +23,21 @@ public sealed class EFUserRepository(ApplicationDbContext context) : IUserReposi
 
     public async Task UpdateAsync(User user)
     {
-        context.Users.Update(user);
+        EnsureTracked(user);
+
+        // Загруженный агрегат уже отслеживается EF Core.
+        // SaveChanges сохраняет изменения, не помечая весь связанный граф Modified.
         await context.SaveChangesAsync();
+    }
+
+    private void EnsureTracked(User user)
+    {
+        if (context.Entry(user).State == EntityState.Detached)
+        {
+            throw new InvalidOperationException(
+                "Нельзя обновить пользователя, который не отслеживается текущим DbContext. " +
+                "Сначала получите пользователя через GetByIdAsync этого репозитория, " +
+                "измените его и вызовите UpdateAsync.");
+        }
     }
 }

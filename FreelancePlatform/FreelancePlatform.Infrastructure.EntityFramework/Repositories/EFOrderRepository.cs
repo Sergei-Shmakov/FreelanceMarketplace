@@ -27,8 +27,22 @@ public sealed class EFOrderRepository(ApplicationDbContext context) : IOrderRepo
 
     public async Task UpdateAsync(Order order)
     {
-        context.Orders.Update(order);
+        EnsureTracked(order);
+
+        // Агрегат загружается вместе с заказчиком и откликами.
+        // Изменения его свойств и коллекции отслеживаются автоматически.
         await context.SaveChangesAsync();
+    }
+
+    private void EnsureTracked(Order order)
+    {
+        if (context.Entry(order).State == EntityState.Detached)
+        {
+            throw new InvalidOperationException(
+                "Нельзя обновить заказ, который не отслеживается текущим DbContext. " +
+                "Сначала получите заказ через GetByIdAsync этого репозитория, " +
+                "измените его и вызовите UpdateAsync.");
+        }
     }
 
     private void AttachExistingUser(User user)

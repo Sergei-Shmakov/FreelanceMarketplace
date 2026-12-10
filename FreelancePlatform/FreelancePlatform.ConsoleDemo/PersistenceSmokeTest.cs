@@ -75,6 +75,25 @@ public static class PersistenceSmokeTest
                     "Навыки или портфолио не загрузились вместе с пользователем.");
             }
 
+            // Проверяем обновление загруженного пользователя и добавление дочернего объекта.
+            loadedFreelancer.AddSkill(new Skill(
+                id + 6,
+                new Title("Дополнительный тестовый навык")));
+
+            await userRepository.UpdateAsync(loadedFreelancer);
+
+            context.ChangeTracker.Clear();
+
+            loadedFreelancer = await userRepository.GetByIdAsync(freelancer.Id)
+                ?? throw new InvalidOperationException(
+                    "Не удалось повторно прочитать исполнителя после обновления.");
+
+            if (loadedFreelancer.Skills.Count != 2)
+            {
+                throw new InvalidOperationException(
+                    "Изменение коллекции навыков пользователя не сохранилось.");
+            }
+
             var order = new Order(
                 id + 4,
                 loadedClient,
@@ -122,6 +141,7 @@ public static class PersistenceSmokeTest
             Console.WriteLine("Проверка EF Core завершилась успешно:");
             Console.WriteLine("- пользователь сохранён и прочитан;");
             Console.WriteLine("- навыки и портфолио сохранены и загружены;");
+            Console.WriteLine("- добавление навыка к загруженному пользователю сохранено;");
             Console.WriteLine("- заказ и отклик сохранены и прочитаны;");
             Console.WriteLine("- связанный исполнитель загружен;");
             Console.WriteLine("- изменение статуса заказа сохранено;");
