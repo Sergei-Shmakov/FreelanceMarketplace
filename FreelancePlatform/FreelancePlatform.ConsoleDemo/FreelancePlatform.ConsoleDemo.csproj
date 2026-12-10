@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -10,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\FreelancePlatform.Domain\FreelancePlatform.Domain.csproj" />
     <ProjectReference Include="..\FreelancePlatform.ValueObjects\FreelancePlatform.ValueObjects.csproj" />
+    <ProjectReference Include="..\FreelancePlatform.Infrastructure.EntityFramework\FreelancePlatform.Infrastructure.EntityFramework.csproj" />
   </ItemGroup>
 
 </Project>
