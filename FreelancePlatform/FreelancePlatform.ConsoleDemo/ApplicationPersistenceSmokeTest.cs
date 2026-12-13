@@ -197,7 +197,37 @@ public static class ApplicationPersistenceSmokeTest
                     "ReviewService некорректно возвращает отзывы пользователя.");
             }
 
+            // Проверяем методы получения списков: они используют AsNoTracking
+            // и должны загружать все навигации, необходимые для DTO.
+            var allUsers = await userService.GetAllAsync(cancellationToken);
+            var listedFreelancer = allUsers.FirstOrDefault(user => user.Id == freelancer.Id)
+                ?? throw new InvalidOperationException(
+                    "UserService.GetAllAsync не вернул созданного исполнителя.");
+
+            if (listedFreelancer.Reviews.Count != 1 ||
+                listedFreelancer.Reviews.Single().TargetUserId != freelancer.Id ||
+                listedFreelancer.Reviews.Single().ReviewerId != client.Id ||
+                listedFreelancer.Rating != 5m)
+            {
+                throw new InvalidOperationException(
+                    "UserService.GetAllAsync некорректно преобразовал отзывы пользователя.");
+            }
+
+            var allOrders = await orderService.GetAllAsync(cancellationToken);
+            var listedOrder = allOrders.FirstOrDefault(item => item.Id == createdOrder.Id)
+                ?? throw new InvalidOperationException(
+                    "OrderService.GetAllAsync не вернул созданный заказ.");
+
+            if (listedOrder.Proposals.Count != 1 ||
+                listedOrder.Proposals.Single().FreelancerId != freelancer.Id ||
+                listedOrder.Proposals.Single().FreelancerName != freelancer.Name)
+            {
+                throw new InvalidOperationException(
+                    "OrderService.GetAllAsync некорректно загрузил отклики или исполнителя.");
+            }
+
             Console.WriteLine("- сервисы повторно загружают DTO из PostgreSQL;");
+            Console.WriteLine("- методы GetAllAsync возвращают связанные данные и корректные DTO;");
             Console.WriteLine("- статусы, отзывы и рейтинги соответствуют данным БД;");
             Console.WriteLine("Проверка Application Layer с PostgreSQL завершилась успешно.");
         }
