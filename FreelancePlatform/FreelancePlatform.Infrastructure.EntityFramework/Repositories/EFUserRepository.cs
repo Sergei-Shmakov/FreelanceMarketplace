@@ -4,36 +4,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FreelancePlatform.Infrastructure.EntityFramework.Repositories;
 
-public sealed class EFUserRepository(ApplicationDbContext context) : IUserRepository
+public sealed class EFUserRepository(ApplicationDbContext context)
+    : EFRepository<User, int>(context), IUserRepository
 {
-    public async Task<User?> GetByIdAsync(int id)
+    private readonly DbSet<User> _users = context.Set<User>();
+
+    public override Task<User?> GetByIdAsync(
+        int id,
+        CancellationToken cancellationToken)
     {
-        return await context.Users
+        return _users
             .Include("_skills")
             .Include("_portfolio")
             .Include("_reviews")
             .Include("_reviews.Contract")
             .Include("_reviews.Reviewer")
-            .FirstOrDefaultAsync(user => user.Id == id);
+            .FirstOrDefaultAsync(user => user.Id == id, cancellationToken);
     }
 
-    public async Task AddAsync(User user)
+    public override async Task<bool> UpdateAsync(
+        User user,
+        CancellationToken cancellationToken)
     {
-        await context.Users.AddAsync(user);
-        await context.SaveChangesAsync();
-    }
+        ArgumentNullException.ThrowIfNull(user);
 
-    public async Task UpdateAsync(User user)
-    {
-        EnsureTracked(user);
-
-        // Загруженный агрегат уже отслеживается EF Core.
-        // SaveChanges сохраняет изменения, не помечая весь связанный граф Modified.
-        await context.SaveChangesAsync();
-    }
-
-    private void EnsureTracked(User user)
-    {
         if (context.Entry(user).State == EntityState.Detached)
         {
             throw new InvalidOperationException(
@@ -41,5 +35,7 @@ public sealed class EFUserRepository(ApplicationDbContext context) : IUserReposi
                 "Сначала получите пользователя через GetByIdAsync этого репозитория, " +
                 "измените его и вызовите UpdateAsync.");
         }
+
+        return await context.SaveChangesAsync(cancellationToken) > 0;
     }
 }

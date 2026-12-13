@@ -62,7 +62,7 @@ public static class PersistenceSmokeTest
 
             var userRepository = new EFUserRepository(context);
 
-            var missingUser = await userRepository.GetByIdAsync(id + 9);
+            var missingUser = await userRepository.GetByIdAsync(id + 9, CancellationToken.None);
             if (missingUser is not null)
             {
                 throw new InvalidOperationException(
@@ -71,15 +71,17 @@ public static class PersistenceSmokeTest
 
             Console.WriteLine("- отсутствующий пользователь корректно возвращает null;");
 
-            await userRepository.AddAsync(client);
-            await userRepository.AddAsync(freelancer);
+            _ = await userRepository.AddAsync(client, CancellationToken.None)
+                ?? throw new InvalidOperationException("Не удалось сохранить заказчика.");
+            _ = await userRepository.AddAsync(freelancer, CancellationToken.None)
+                ?? throw new InvalidOperationException("Не удалось сохранить исполнителя.");
 
             context.ChangeTracker.Clear();
 
-            var loadedClient = await userRepository.GetByIdAsync(client.Id)
+            var loadedClient = await userRepository.GetByIdAsync(client.Id, CancellationToken.None)
                 ?? throw new InvalidOperationException("Не удалось прочитать заказчика из БД.");
 
-            var loadedFreelancer = await userRepository.GetByIdAsync(freelancer.Id)
+            var loadedFreelancer = await userRepository.GetByIdAsync(freelancer.Id, CancellationToken.None)
                 ?? throw new InvalidOperationException("Не удалось прочитать исполнителя из БД.");
 
             if (loadedFreelancer.Skills.Count != 1 ||
@@ -93,11 +95,12 @@ public static class PersistenceSmokeTest
                 id + 6,
                 new Title("Дополнительный тестовый навык")));
 
-            await userRepository.UpdateAsync(loadedFreelancer);
+            if (!await userRepository.UpdateAsync(loadedFreelancer, CancellationToken.None))
+                throw new InvalidOperationException("Не удалось обновить пользователя.");
 
             context.ChangeTracker.Clear();
 
-            loadedFreelancer = await userRepository.GetByIdAsync(freelancer.Id)
+            loadedFreelancer = await userRepository.GetByIdAsync(freelancer.Id, CancellationToken.None)
                 ?? throw new InvalidOperationException(
                     "Не удалось повторно прочитать исполнителя после обновления.");
 
@@ -123,11 +126,12 @@ public static class PersistenceSmokeTest
                 new Money(1100m)));
 
             var orderRepository = new EFOrderRepository(context);
-            await orderRepository.AddAsync(order);
+            _ = await orderRepository.AddAsync(order, CancellationToken.None)
+                ?? throw new InvalidOperationException("Не удалось сохранить заказ.");
 
             context.ChangeTracker.Clear();
 
-            var loadedOrder = await orderRepository.GetByIdAsync(order.Id)
+            var loadedOrder = await orderRepository.GetByIdAsync(order.Id, CancellationToken.None)
                 ?? throw new InvalidOperationException("Не удалось прочитать заказ из БД.");
 
             if (loadedOrder.Proposals.Count != 1 ||
@@ -150,7 +154,7 @@ public static class PersistenceSmokeTest
 
             try
             {
-                await context.SaveChangesAsync();
+                await context.SaveChangesAsync(CancellationToken.None);
 
                 throw new InvalidOperationException(
                     "База данных разрешила повторный отклик того же исполнителя на заказ.");
@@ -163,16 +167,17 @@ public static class PersistenceSmokeTest
                 Console.WriteLine("- повторный отклик отклонён уникальным индексом PostgreSQL;");
             }
 
-            loadedOrder = await orderRepository.GetByIdAsync(order.Id)
+            loadedOrder = await orderRepository.GetByIdAsync(order.Id, CancellationToken.None)
                 ?? throw new InvalidOperationException(
                     "Не удалось повторно прочитать заказ после проверки уникальности отклика.");
 
             loadedOrder.Complete();
-            await orderRepository.UpdateAsync(loadedOrder);
+            if (!await orderRepository.UpdateAsync(loadedOrder, CancellationToken.None))
+                throw new InvalidOperationException("Не удалось обновить заказ.");
 
             context.ChangeTracker.Clear();
 
-            var updatedOrder = await orderRepository.GetByIdAsync(order.Id)
+            var updatedOrder = await orderRepository.GetByIdAsync(order.Id, CancellationToken.None)
                 ?? throw new InvalidOperationException("Не удалось повторно прочитать заказ.");
 
             if (updatedOrder.Status != OrderStatus.Completed)
@@ -193,7 +198,7 @@ public static class PersistenceSmokeTest
 
             try
             {
-                await userRepository.AddAsync(duplicateEmailUser);
+                _ = await userRepository.AddAsync(duplicateEmailUser, CancellationToken.None);
 
                 throw new InvalidOperationException(
                     "База данных разрешила добавить пользователя с повторным Email.");

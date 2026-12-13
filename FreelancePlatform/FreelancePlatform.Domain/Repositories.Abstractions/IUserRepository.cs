@@ -1,12 +1,8 @@
-﻿using FreelancePlatform.Domain.Entities;
+using FreelancePlatform.Domain.Entities;
+using FreelancePlatform.Domain.Repositories.Abstractions.Base;
 
 namespace FreelancePlatform.Domain.Repositories.Abstractions;
 
-public interface IUserRepository
+public interface IUserRepository : IRepository<User, int>
 {
-    Task<User?> GetByIdAsync(int id);
-
-    Task AddAsync(User user);
-
-    Task UpdateAsync(User user);
 }

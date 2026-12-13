@@ -4,38 +4,41 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FreelancePlatform.Infrastructure.EntityFramework.Repositories;
 
-public sealed class EFOrderRepository(ApplicationDbContext context) : IOrderRepository
+public sealed class EFOrderRepository(ApplicationDbContext context)
+    : EFRepository<Order, int>(context), IOrderRepository
 {
-    public async Task<Order?> GetByIdAsync(int id)
+    private readonly DbSet<Order> _orders = context.Set<Order>();
+
+    public override Task<Order?> GetByIdAsync(
+        int id,
+        CancellationToken cancellationToken)
     {
-        return await context.Orders
+        return _orders
             .Include(order => order.Client)
             .Include("_proposals.Freelancer")
-            .FirstOrDefaultAsync(order => order.Id == id);
+            .FirstOrDefaultAsync(order => order.Id == id, cancellationToken);
     }
 
-    public async Task AddAsync(Order order)
+    public override async Task<Order?> AddAsync(
+        Order order,
+        CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(order);
+
         AttachExistingUser(order.Client);
 
         foreach (var proposal in order.Proposals)
             AttachExistingUser(proposal.Freelancer);
 
-        await context.Orders.AddAsync(order);
-        await context.SaveChangesAsync();
+        return await base.AddAsync(order, cancellationToken);
     }
 
-    public async Task UpdateAsync(Order order)
+    public override async Task<bool> UpdateAsync(
+        Order order,
+        CancellationToken cancellationToken)
     {
-        EnsureTracked(order);
+        ArgumentNullException.ThrowIfNull(order);
 
-        // Агрегат загружается вместе с заказчиком и откликами.
-        // Изменения его свойств и коллекции отслеживаются автоматически.
-        await context.SaveChangesAsync();
-    }
-
-    private void EnsureTracked(Order order)
-    {
         if (context.Entry(order).State == EntityState.Detached)
         {
             throw new InvalidOperationException(
@@ -43,16 +46,18 @@ public sealed class EFOrderRepository(ApplicationDbContext context) : IOrderRepo
                 "Сначала получите заказ через GetByIdAsync этого репозитория, " +
                 "измените его и вызовите UpdateAsync.");
         }
+
+        return await context.SaveChangesAsync(cancellationToken) > 0;
     }
 
     private void AttachExistingUser(User user)
     {
-        var trackedUser = context.Users.Local
+        var trackedUser = context.Set<User>().Local
             .FirstOrDefault(existingUser => existingUser.Id == user.Id);
 
         if (trackedUser is null)
         {
-            context.Users.Attach(user);
+            context.Set<User>().Attach(user);
             return;
         }
 

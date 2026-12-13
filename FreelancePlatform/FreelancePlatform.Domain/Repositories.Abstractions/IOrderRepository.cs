@@ -1,12 +1,8 @@
-﻿using FreelancePlatform.Domain.Entities;
+using FreelancePlatform.Domain.Entities;
+using FreelancePlatform.Domain.Repositories.Abstractions.Base;
 
 namespace FreelancePlatform.Domain.Repositories.Abstractions;
 
-public interface IOrderRepository
+public interface IOrderRepository : IRepository<Order, int>
 {
-    Task<Order?> GetByIdAsync(int id);
-
-    Task AddAsync(Order order);
-
-    Task UpdateAsync(Order order);
 }
