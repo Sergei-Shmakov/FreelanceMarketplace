@@ -19,7 +19,8 @@ public sealed class FreelancePlatformMappingProfile : Profile
                 new UserName(source.Name),
                 new Email(source.Email),
                 new PasswordHash(source.PasswordHash),
-                source.Role));
+                source.Role))
+            .ForAllMembers(options => options.Ignore());
 
         CreateMap<User, UserDto>()
             .ForMember(destination => destination.Name,
@@ -47,7 +48,8 @@ public sealed class FreelancePlatformMappingProfile : Profile
                 new Title(source.Title),
                 new Description(source.Description),
                 new Money(source.Budget),
-                new CategoryName(source.Category)));
+                new CategoryName(source.Category)))
+            .ForAllMembers(options => options.Ignore());
 
         CreateMap<Order, OrderDto>()
             .ForMember(destination => destination.ClientId,
@@ -71,7 +73,8 @@ public sealed class FreelancePlatformMappingProfile : Profile
                 context.Items["Freelancer"] as User
                     ?? throw new InvalidOperationException("Для создания отклика не передан исполнитель."),
                 new Description(source.Message),
-                new Money(source.ProposedPrice)));
+                new Money(source.ProposedPrice)))
+            .ForAllMembers(options => options.Ignore());
 
         CreateMap<Proposal, ProposalDto>()
             .ForMember(destination => destination.OrderId,
@@ -103,7 +106,8 @@ public sealed class FreelancePlatformMappingProfile : Profile
                 context.Items["TargetUser"] as User
                     ?? throw new InvalidOperationException("Для создания отзыва не передан получатель."),
                 source.Rating,
-                new ReviewComment(source.Comment)));
+                new ReviewComment(source.Comment)))
+            .ForAllMembers(options => options.Ignore());
 
         CreateMap<Review, ReviewDto>()
             .ForMember(destination => destination.ContractId,
