@@ -67,6 +67,22 @@ public class User : Entity<int>
         if (review is null)
             throw new ArgumentNullValueException(nameof(review));
 
+        if (review.TargetUser.Id != Id)
+        {
+            throw new InvalidReviewException(
+                $"Отзыв №{review.Id} адресован пользователю №{review.TargetUser.Id}, " +
+                $"а не пользователю №{Id}.");
+        }
+
+        if (_reviews.Any(existing =>
+                existing.Contract.Id == review.Contract.Id &&
+                existing.Reviewer.Id == review.Reviewer.Id))
+        {
+            throw new InvalidReviewException(
+                $"Пользователь №{review.Reviewer.Id} уже оставил отзыв " +
+                $"по контракту №{review.Contract.Id}.");
+        }
+
         _reviews.Add(review);
     }
 }

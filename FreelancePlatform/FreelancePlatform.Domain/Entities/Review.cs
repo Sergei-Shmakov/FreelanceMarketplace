@@ -1,4 +1,5 @@
 using FreelancePlatform.Domain.Base;
+using FreelancePlatform.Domain.Enums;
 using FreelancePlatform.Domain.Exceptions;
 using FreelancePlatform.ValueObjects.Objects;
 
@@ -36,6 +37,28 @@ public class Review : Entity<int>
         Reviewer = reviewer ?? throw new ArgumentNullValueException(nameof(reviewer));
         TargetUser = targetUser ?? throw new ArgumentNullValueException(nameof(targetUser));
         Comment = comment ?? throw new ArgumentNullValueException(nameof(comment));
+
+        if (contract.Status != ContractStatus.Completed)
+        {
+            throw new InvalidReviewException(
+                "Оставить отзыв можно только после завершения контракта.");
+        }
+
+        var clientReviewsFreelancer =
+            reviewer.Id == contract.Client.Id &&
+            targetUser.Id == contract.Freelancer.Id;
+
+        var freelancerReviewsClient =
+            reviewer.Id == contract.Freelancer.Id &&
+            targetUser.Id == contract.Client.Id;
+
+        if (reviewer.Id == targetUser.Id ||
+            (!clientReviewsFreelancer && !freelancerReviewsClient))
+        {
+            throw new InvalidReviewException(
+                "Отзыв могут оставить только участники контракта друг о друге.");
+        }
+
         Rating = rating;
     }
 }
