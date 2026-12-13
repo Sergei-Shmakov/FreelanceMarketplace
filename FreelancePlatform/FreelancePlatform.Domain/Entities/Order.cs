@@ -77,6 +77,9 @@ public class Order : Entity<int>
         if (Status != OrderStatus.Open)
             throw new OrderClosedException(Id, Status);
 
+        if (proposal.Order.Id != Id)
+            throw new ProposalNotFoundException(proposal.Id, Id);
+
         var storedProposal = _proposals.FirstOrDefault(
             existing => existing.Id == proposal.Id && existing.Order.Id == Id);
 
