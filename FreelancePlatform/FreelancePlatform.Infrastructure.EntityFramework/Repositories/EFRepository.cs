@@ -9,7 +9,7 @@ public class EFRepository<TEntity, TId>(ApplicationDbContext context)
     where TEntity : Entity<TId>
     where TId : struct, IEquatable<TId>
 {
-    public async Task<IEnumerable<TEntity>> GetAllAsync(
+    public virtual async Task<IEnumerable<TEntity>> GetAllAsync(
         CancellationToken cancellationToken,
         bool asNoTracking = false)
     {

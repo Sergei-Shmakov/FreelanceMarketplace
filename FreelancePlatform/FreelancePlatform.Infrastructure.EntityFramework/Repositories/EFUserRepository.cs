@@ -22,6 +22,23 @@ public sealed class EFUserRepository(ApplicationDbContext context)
             .FirstOrDefaultAsync(user => user.Id == id, cancellationToken);
     }
 
+    public override async Task<IEnumerable<User>> GetAllAsync(
+        CancellationToken cancellationToken,
+        bool asNoTracking = false)
+    {
+        IQueryable<User> query = _users
+            .Include("_skills")
+            .Include("_portfolio")
+            .Include("_reviews")
+            .Include("_reviews.Contract")
+            .Include("_reviews.Reviewer");
+
+        if (asNoTracking)
+            query = query.AsNoTracking();
+
+        return await query.ToListAsync(cancellationToken);
+    }
+
     public override async Task<bool> UpdateAsync(
         User user,
         CancellationToken cancellationToken)

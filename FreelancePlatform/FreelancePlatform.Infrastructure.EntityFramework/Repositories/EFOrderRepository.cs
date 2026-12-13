@@ -19,6 +19,20 @@ public sealed class EFOrderRepository(ApplicationDbContext context)
             .FirstOrDefaultAsync(order => order.Id == id, cancellationToken);
     }
 
+    public override async Task<IEnumerable<Order>> GetAllAsync(
+        CancellationToken cancellationToken,
+        bool asNoTracking = false)
+    {
+        IQueryable<Order> query = _orders
+            .Include(order => order.Client)
+            .Include("_proposals.Freelancer");
+
+        if (asNoTracking)
+            query = query.AsNoTracking();
+
+        return await query.ToListAsync(cancellationToken);
+    }
+
     public override async Task<Order?> AddAsync(
         Order order,
         CancellationToken cancellationToken)

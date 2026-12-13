@@ -1,0 +1,10 @@
+using FreelancePlatform.Application.DTOs.Users;
+
+namespace FreelancePlatform.Application.Interfaces;
+
+public interface IUserService
+{
+    Task<UserDto> CreateAsync(CreateUserDto dto, CancellationToken cancellationToken);
+    Task<UserDto?> GetByIdAsync(int id, CancellationToken cancellationToken);
+    Task<IReadOnlyCollection<UserDto>> GetAllAsync(CancellationToken cancellationToken);
+}
