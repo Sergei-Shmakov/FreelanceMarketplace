@@ -149,7 +149,9 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
 
                     b.HasIndex("FreelancerId");
 
-                    b.HasIndex("OrderId");
+                    b.HasIndex("OrderId", "FreelancerId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Proposals_OrderId_FreelancerId");
 
                     b.ToTable("Proposals", (string)null);
                 });
