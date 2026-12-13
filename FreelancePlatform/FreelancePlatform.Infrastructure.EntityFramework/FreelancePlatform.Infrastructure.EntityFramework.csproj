@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\FreelancePlatform.Domain\FreelancePlatform.Domain.csproj" />
+    <ProjectReference Include="..\FreelancePlatform.Domain.Repositories.Abstractions\FreelancePlatform.Domain.Repositories.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>
