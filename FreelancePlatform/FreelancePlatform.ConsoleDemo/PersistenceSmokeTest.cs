@@ -380,5 +380,25 @@ public static class PersistenceSmokeTest
         {
             Console.WriteLine("- Title проверяет максимальную длину;");
         }
+
+        try
+        {
+            _ = new Skill(id + 9, null!);
+            throw new InvalidOperationException("Skill принял null вместо названия.");
+        }
+        catch (ArgumentNullValueException)
+        {
+            Console.WriteLine("- доменная сущность отклоняет null в обязательном аргументе;");
+        }
+
+        try
+        {
+            client.AddSkill(null!);
+            throw new InvalidOperationException("Коллекция пользователя приняла null.");
+        }
+        catch (ArgumentNullValueException)
+        {
+            Console.WriteLine("- методы коллекций пользователя отклоняют null;");
+        }
     }
 }
