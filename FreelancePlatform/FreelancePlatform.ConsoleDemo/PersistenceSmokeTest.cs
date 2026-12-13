@@ -172,19 +172,37 @@ public static class PersistenceSmokeTest
                 ?? throw new InvalidOperationException(
                     "Не удалось повторно прочитать заказ после проверки уникальности отклика.");
 
-            loadedOrder.Complete();
+            // Приём отклика переводит заказ в работу и создаёт контракт.
+            var acceptedProposal = loadedOrder.Proposals.Single();
+            var contract = loadedOrder.AcceptProposal(acceptedProposal, id + 10);
+            context.Contracts.Add(contract);
+
             if (!await orderRepository.UpdateAsync(loadedOrder, CancellationToken.None))
-                throw new InvalidOperationException("Не удалось обновить заказ.");
+                throw new InvalidOperationException(
+                    "Не удалось сохранить принятие отклика и создание контракта.");
+
+            if (contract.Status != ContractStatus.InProgress)
+                throw new InvalidOperationException("Контракт не перешёл в статус InProgress.");
+
+            // Завершение контракта должно завершить и связанный заказ.
+            contract.Complete();
+            await context.SaveChangesAsync(CancellationToken.None);
 
             context.ChangeTracker.Clear();
 
             var updatedOrder = await orderRepository.GetByIdAsync(order.Id, CancellationToken.None)
                 ?? throw new InvalidOperationException("Не удалось повторно прочитать заказ.");
 
-            if (updatedOrder.Status != OrderStatus.Completed)
+            var updatedContract = await context.Contracts
+                .FirstOrDefaultAsync(item => item.Id == contract.Id, CancellationToken.None)
+                ?? throw new InvalidOperationException("Не удалось прочитать контракт из БД.");
+
+            if (updatedOrder.Status != OrderStatus.Completed ||
+                updatedContract.Status != ContractStatus.Completed ||
+                updatedContract.CompletedAt is null)
             {
                 throw new InvalidOperationException(
-                    "Изменение статуса заказа не сохранилось в PostgreSQL.");
+                    "Завершение контракта или связанного заказа не сохранилось в PostgreSQL.");
             }
 
             // Проверяем уникальный индекс Email на стороне PostgreSQL.
@@ -321,6 +339,24 @@ public static class PersistenceSmokeTest
         var contract = order.AcceptProposal(proposal, id + 7);
         contract.Complete();
 
+        if (proposal.Accept())
+            throw new InvalidOperationException("Повторное принятие уже принятого отклика изменило его статус.");
+
+        var acceptedProposalCannotBeRejected = false;
+        try
+        {
+            proposal.Reject();
+        }
+        catch (InvalidOperationException)
+        {
+            acceptedProposalCannotBeRejected = true;
+        }
+
+        if (!acceptedProposalCannotBeRejected)
+            throw new InvalidOperationException("Домен разрешил отклонить уже принятый отклик.");
+
+        Console.WriteLine("- повторное принятие не меняет статус, принятый отклик нельзя отклонить;");
+
         try
         {
             contract.Complete();
@@ -332,6 +368,51 @@ public static class PersistenceSmokeTest
         {
             Console.WriteLine("- домен запрещает повторное завершение контракта;");
         }
+
+        var rejectedProposal = new Proposal(
+            id + 11,
+            anotherOrder,
+            freelancer,
+            new Description("Отклик для проверки отклонения."),
+            new Money(75m));
+
+        anotherOrder.AddProposal(rejectedProposal);
+
+        if (!rejectedProposal.Reject())
+            throw new InvalidOperationException("Первое отклонение отклика не изменило статус.");
+
+        if (rejectedProposal.Reject())
+            throw new InvalidOperationException("Повторное отклонение изменило статус.");
+
+        var rejectedProposalCannotBeAccepted = false;
+        try
+        {
+            rejectedProposal.Accept();
+        }
+        catch (InvalidOperationException)
+        {
+            rejectedProposalCannotBeAccepted = true;
+        }
+
+        if (!rejectedProposalCannotBeAccepted)
+            throw new InvalidOperationException("Домен разрешил принять отклонённый отклик.");
+
+        Console.WriteLine("- отклонённый отклик нельзя принять, повторное отклонение не меняет статус;");
+
+        var openOrderCannotBeCompleted = false;
+        try
+        {
+            anotherOrder.Complete();
+        }
+        catch (InvalidOperationException)
+        {
+            openOrderCannotBeCompleted = true;
+        }
+
+        if (!openOrderCannotBeCompleted)
+            throw new InvalidOperationException("Домен разрешил завершить открытый заказ.");
+
+        Console.WriteLine("- заказ нельзя завершить до перехода в статус InProgress;");
 
         try
         {
