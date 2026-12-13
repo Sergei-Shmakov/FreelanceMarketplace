@@ -7,13 +7,13 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Repositories;
 public sealed class EFContractRepository(ApplicationDbContext context)
     : EFRepository<Contract, int>(context), IContractRepository
 {
-    private readonly DbSet<Contract> _contracts = context.Set<Contract>();
+    private DbSet<Contract> Contracts => Context.Set<Contract>();
 
     public override Task<Contract?> GetByIdAsync(
         int id,
         CancellationToken cancellationToken)
     {
-        return _contracts
+        return Contracts
             .Include(contract => contract.Order)
             .Include(contract => contract.Client)
             .Include(contract => contract.Freelancer)
@@ -26,7 +26,7 @@ public sealed class EFContractRepository(ApplicationDbContext context)
     {
         ArgumentNullException.ThrowIfNull(contract);
 
-        if (context.Entry(contract).State == EntityState.Detached)
+        if (Context.Entry(contract).State == EntityState.Detached)
         {
             throw new InvalidOperationException(
                 "Нельзя обновить контракт, который не отслеживается текущим DbContext. " +
@@ -34,6 +34,6 @@ public sealed class EFContractRepository(ApplicationDbContext context)
                 "измените его и вызовите UpdateAsync.");
         }
 
-        return await context.SaveChangesAsync(cancellationToken) > 0;
+        return await Context.SaveChangesAsync(cancellationToken) > 0;
     }
 }

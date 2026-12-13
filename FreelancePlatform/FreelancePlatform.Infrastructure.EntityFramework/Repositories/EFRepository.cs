@@ -9,13 +9,15 @@ public class EFRepository<TEntity, TId>(ApplicationDbContext context)
     where TEntity : Entity<TId>
     where TId : struct, IEquatable<TId>
 {
+    protected ApplicationDbContext Context { get; } = context;
+
     public virtual async Task<IEnumerable<TEntity>> GetAllAsync(
         CancellationToken cancellationToken,
         bool asNoTracking = false)
     {
         var query = asNoTracking
-            ? context.Set<TEntity>().AsNoTracking()
-            : context.Set<TEntity>();
+            ? Context.Set<TEntity>().AsNoTracking()
+            : Context.Set<TEntity>();
 
         return await query.ToListAsync(cancellationToken);
     }
@@ -24,7 +26,7 @@ public class EFRepository<TEntity, TId>(ApplicationDbContext context)
         TId id,
         CancellationToken cancellationToken)
     {
-        return await context.Set<TEntity>()
+        return await Context.Set<TEntity>()
             .FindAsync(new object?[] { id }, cancellationToken);
     }
 
@@ -34,9 +36,9 @@ public class EFRepository<TEntity, TId>(ApplicationDbContext context)
     {
         ArgumentNullException.ThrowIfNull(entity);
 
-        await context.Set<TEntity>().AddAsync(entity, cancellationToken);
+        await Context.Set<TEntity>().AddAsync(entity, cancellationToken);
 
-        return await context.SaveChangesAsync(cancellationToken) > 0
+        return await Context.SaveChangesAsync(cancellationToken) > 0
             ? entity
             : null;
     }
@@ -47,9 +49,9 @@ public class EFRepository<TEntity, TId>(ApplicationDbContext context)
     {
         ArgumentNullException.ThrowIfNull(entity);
 
-        context.Set<TEntity>().Update(entity);
+        Context.Set<TEntity>().Update(entity);
 
-        return await context.SaveChangesAsync(cancellationToken) > 0;
+        return await Context.SaveChangesAsync(cancellationToken) > 0;
     }
 
     public virtual async Task<bool> DeleteAsync(
@@ -58,9 +60,9 @@ public class EFRepository<TEntity, TId>(ApplicationDbContext context)
     {
         ArgumentNullException.ThrowIfNull(entity);
 
-        context.Set<TEntity>().Remove(entity);
+        Context.Set<TEntity>().Remove(entity);
 
-        return await context.SaveChangesAsync(cancellationToken) > 0;
+        return await Context.SaveChangesAsync(cancellationToken) > 0;
     }
 
     public virtual async Task<bool> DeleteAsync(

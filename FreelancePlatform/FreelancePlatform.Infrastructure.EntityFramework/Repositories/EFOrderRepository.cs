@@ -7,13 +7,13 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Repositories;
 public sealed class EFOrderRepository(ApplicationDbContext context)
     : EFRepository<Order, int>(context), IOrderRepository
 {
-    private readonly DbSet<Order> _orders = context.Set<Order>();
+    private DbSet<Order> Orders => Context.Set<Order>();
 
     public override Task<Order?> GetByIdAsync(
         int id,
         CancellationToken cancellationToken)
     {
-        return _orders
+        return Orders
             .Include(order => order.Client)
             .Include("_proposals.Freelancer")
             .FirstOrDefaultAsync(order => order.Id == id, cancellationToken);
@@ -23,7 +23,7 @@ public sealed class EFOrderRepository(ApplicationDbContext context)
         CancellationToken cancellationToken,
         bool asNoTracking = false)
     {
-        IQueryable<Order> query = _orders
+        IQueryable<Order> query = Orders
             .Include(order => order.Client)
             .Include("_proposals.Freelancer");
 
@@ -53,7 +53,7 @@ public sealed class EFOrderRepository(ApplicationDbContext context)
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        if (context.Entry(order).State == EntityState.Detached)
+        if (Context.Entry(order).State == EntityState.Detached)
         {
             throw new InvalidOperationException(
                 "Нельзя обновить заказ, который не отслеживается текущим DbContext. " +
@@ -61,17 +61,17 @@ public sealed class EFOrderRepository(ApplicationDbContext context)
                 "измените его и вызовите UpdateAsync.");
         }
 
-        return await context.SaveChangesAsync(cancellationToken) > 0;
+        return await Context.SaveChangesAsync(cancellationToken) > 0;
     }
 
     private void AttachExistingUser(User user)
     {
-        var trackedUser = context.Set<User>().Local
+        var trackedUser = Context.Set<User>().Local
             .FirstOrDefault(existingUser => existingUser.Id == user.Id);
 
         if (trackedUser is null)
         {
-            context.Set<User>().Attach(user);
+            Context.Set<User>().Attach(user);
             return;
         }
 

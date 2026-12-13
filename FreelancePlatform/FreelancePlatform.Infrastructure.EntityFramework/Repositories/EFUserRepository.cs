@@ -7,13 +7,13 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Repositories;
 public sealed class EFUserRepository(ApplicationDbContext context)
     : EFRepository<User, int>(context), IUserRepository
 {
-    private readonly DbSet<User> _users = context.Set<User>();
+    private DbSet<User> Users => Context.Set<User>();
 
     public override Task<User?> GetByIdAsync(
         int id,
         CancellationToken cancellationToken)
     {
-        return _users
+        return Users
             .Include("_skills")
             .Include("_portfolio")
             .Include("_reviews")
@@ -26,7 +26,7 @@ public sealed class EFUserRepository(ApplicationDbContext context)
         CancellationToken cancellationToken,
         bool asNoTracking = false)
     {
-        IQueryable<User> query = _users
+        IQueryable<User> query = Users
             .Include("_skills")
             .Include("_portfolio")
             .Include("_reviews")
@@ -45,7 +45,7 @@ public sealed class EFUserRepository(ApplicationDbContext context)
     {
         ArgumentNullException.ThrowIfNull(user);
 
-        if (context.Entry(user).State == EntityState.Detached)
+        if (Context.Entry(user).State == EntityState.Detached)
         {
             throw new InvalidOperationException(
                 "Нельзя обновить пользователя, который не отслеживается текущим DbContext. " +
@@ -53,6 +53,6 @@ public sealed class EFUserRepository(ApplicationDbContext context)
                 "измените его и вызовите UpdateAsync.");
         }
 
-        return await context.SaveChangesAsync(cancellationToken) > 0;
+        return await Context.SaveChangesAsync(cancellationToken) > 0;
     }
 }
