@@ -31,6 +31,15 @@ public class Proposal : Entity<int>
     {
         Order = order ?? throw new ArgumentNullValueException(nameof(order));
         Freelancer = freelancer ?? throw new ArgumentNullValueException(nameof(freelancer));
+
+        if (Freelancer.Role != UserRole.Freelancer)
+        {
+            throw new InvalidUserRoleException(
+                Freelancer.Role,
+                UserRole.Freelancer,
+                "отправка отклика");
+        }
+
         Message = message ?? throw new ArgumentNullValueException(nameof(message));
         ProposedPrice = proposedPrice ?? throw new ArgumentNullValueException(nameof(proposedPrice));
 

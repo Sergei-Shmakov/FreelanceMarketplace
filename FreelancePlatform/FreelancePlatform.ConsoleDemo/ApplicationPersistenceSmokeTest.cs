@@ -4,6 +4,7 @@ using FreelancePlatform.Application.DTOs.Reviews;
 using FreelancePlatform.Application.DTOs.Users;
 using FreelancePlatform.Application.Interfaces;
 using FreelancePlatform.Domain.Enums;
+using FreelancePlatform.Domain.Exceptions;
 using FreelancePlatform.Infrastructure.EntityFramework;
 using FreelancePlatform.Infrastructure.EntityFramework.DependencyInjection;
 using FreelancePlatform.Application.DependencyInjection;
@@ -67,6 +68,30 @@ public static class ApplicationPersistenceSmokeTest
 
             Console.WriteLine("- UserService создаёт пользователей через репозитории;");
 
+            if (await userService.GetByIdAsync(int.MaxValue, cancellationToken) is not null)
+            {
+                throw new InvalidOperationException(
+                    "UserService должен возвращать null для отсутствующего пользователя.");
+            }
+
+            await AssertThrowsAsync<InvalidUserRoleException>(
+                async () =>
+                {
+                    await orderService.CreateAsync(new CreateOrderDto
+                    {
+                        Id = id + 11,
+                        ClientId = freelancer.Id,
+                        Title = "Недопустимый заказ",
+                        Description = "Исполнитель не должен создавать заказ.",
+                        Budget = 100m,
+                        Category = "Тестирование"
+                    }, cancellationToken);
+                },
+                "исполнитель не может создавать заказ");
+
+            Console.WriteLine("- сервис возвращает null для отсутствующего пользователя;");
+            Console.WriteLine("- Domain запрещает создавать заказ от имени исполнителя;");
+
             var skill = await userService.AddSkillAsync(new AddSkillDto
             {
                 Id = id + 7,
@@ -110,6 +135,22 @@ public static class ApplicationPersistenceSmokeTest
             }
 
             Console.WriteLine("- OrderService создаёт заказ и возвращает DTO;");
+
+            await AssertThrowsAsync<InvalidUserRoleException>(
+                async () =>
+                {
+                    await orderService.AddProposalAsync(new CreateProposalDto
+                    {
+                        Id = id + 12,
+                        OrderId = createdOrder.Id,
+                        FreelancerId = client.Id,
+                        Message = "Заказчик не должен отправлять отклик.",
+                        ProposedPrice = 100m
+                    }, cancellationToken);
+                },
+                "заказчик не может отправлять отклик");
+
+            Console.WriteLine("- Domain запрещает отправлять отклик от имени заказчика;");
 
             var proposal = await orderService.AddProposalAsync(new CreateProposalDto
             {
@@ -215,7 +256,19 @@ public static class ApplicationPersistenceSmokeTest
                     "OrderService не сохранил отклонение отклика.");
             }
 
+            var rejectedAgain = await orderService.RejectProposalAsync(
+                rejectedOrder.Id,
+                pendingProposal.Id,
+                cancellationToken);
+
+            if (rejectedAgain.Status != ProposalStatus.Rejected)
+            {
+                throw new InvalidOperationException(
+                    "Повторное отклонение уже отклонённого отклика изменило его статус.");
+            }
+
             Console.WriteLine("- OrderService отклоняет отклик через доменную модель;");
+            Console.WriteLine("- повторное отклонение отклика безопасно обрабатывается;");
 
             var freelancerWithReviews = await userService.GetByIdAsync(
                 freelancer.Id, cancellationToken)
@@ -300,6 +353,66 @@ public static class ApplicationPersistenceSmokeTest
                     "Отклонение отклика некорректно сохранило состояние заказа или отклика.");
             }
 
+            await AssertThrowsAsync<KeyNotFoundException>(
+                async () =>
+                {
+                    await orderService.CreateAsync(new CreateOrderDto
+                    {
+                        Id = id + 13,
+                        ClientId = int.MaxValue,
+                        Title = "Заказ с отсутствующим заказчиком",
+                        Description = "Проверка обработки отсутствующего заказчика.",
+                        Budget = 100m,
+                        Category = "Тестирование"
+                    }, cancellationToken);
+                },
+                "создание заказа с отсутствующим заказчиком");
+
+            await AssertThrowsAsync<KeyNotFoundException>(
+                async () =>
+                {
+                    await orderService.AddProposalAsync(new CreateProposalDto
+                    {
+                        Id = id + 14,
+                        OrderId = int.MaxValue,
+                        FreelancerId = freelancer.Id,
+                        Message = "Отклик для отсутствующего заказа.",
+                        ProposedPrice = 100m
+                    }, cancellationToken);
+                },
+                "добавление отклика к отсутствующему заказу");
+
+            await AssertThrowsAsync<KeyNotFoundException>(
+                async () =>
+                {
+                    await contractService.CompleteAsync(int.MaxValue, cancellationToken);
+                },
+                "завершение отсутствующего контракта");
+
+            await AssertThrowsAsync<KeyNotFoundException>(
+                async () =>
+                {
+                    await reviewService.AddAsync(new CreateReviewDto
+                    {
+                        Id = id + 15,
+                        ContractId = int.MaxValue,
+                        ReviewerId = client.Id,
+                        TargetUserId = freelancer.Id,
+                        Rating = 5,
+                        Comment = "Отзыв для отсутствующего контракта."
+                    }, cancellationToken);
+                },
+                "создание отзыва для отсутствующего контракта");
+
+            await AssertThrowsAsync<KeyNotFoundException>(
+                async () =>
+                {
+                    await reviewService.GetForUserAsync(int.MaxValue, cancellationToken);
+                },
+                "получение отзывов отсутствующего пользователя");
+
+            Console.WriteLine("- сервисы корректно обрабатывают отсутствующие сущности;");
+
             Console.WriteLine("- сервисы повторно загружают DTO из PostgreSQL;");
             Console.WriteLine("- методы GetAllAsync возвращают связанные данные и корректные DTO;");
             Console.WriteLine("- статусы, отзывы и рейтинги соответствуют данным БД;");
@@ -310,5 +423,23 @@ public static class ApplicationPersistenceSmokeTest
             await transaction.RollbackAsync(cancellationToken);
             Console.WriteLine("Тестовые записи Application Layer отменены через Rollback.");
         }
+    }
+
+    private static async Task AssertThrowsAsync<TException>(
+        Func<Task> action,
+        string scenario)
+        where TException : Exception
+    {
+        try
+        {
+            await action();
+        }
+        catch (TException)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException(
+            $"Проверка не пройдена: ожидалось исключение {typeof(TException).Name} ({scenario}).");
     }
 }
