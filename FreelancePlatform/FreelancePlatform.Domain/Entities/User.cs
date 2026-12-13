@@ -1,5 +1,6 @@
 using FreelancePlatform.Domain.Base;
 using FreelancePlatform.Domain.Enums;
+using FreelancePlatform.Domain.Exceptions;
 using FreelancePlatform.ValueObjects.Objects;
 
 namespace FreelancePlatform.Domain.Entities;
@@ -39,15 +40,33 @@ public class User : Entity<int>
         PasswordHash passwordHash,
         UserRole role) : base(id)
     {
-        Name = name;
-        Email = email;
-        PasswordHash = passwordHash;
+        Name = name ?? throw new ArgumentNullValueException(nameof(name));
+        Email = email ?? throw new ArgumentNullValueException(nameof(email));
+        PasswordHash = passwordHash ?? throw new ArgumentNullValueException(nameof(passwordHash));
         Role = role;
     }
 
-    public void AddSkill(Skill skill) => _skills.Add(skill);
+    public void AddSkill(Skill skill)
+    {
+        if (skill is null)
+            throw new ArgumentNullValueException(nameof(skill));
 
-    public void AddPortfolioItem(PortfolioItem item) => _portfolio.Add(item);
+        _skills.Add(skill);
+    }
 
-    public void AddReview(Review review) => _reviews.Add(review);
+    public void AddPortfolioItem(PortfolioItem item)
+    {
+        if (item is null)
+            throw new ArgumentNullValueException(nameof(item));
+
+        _portfolio.Add(item);
+    }
+
+    public void AddReview(Review review)
+    {
+        if (review is null)
+            throw new ArgumentNullValueException(nameof(review));
+
+        _reviews.Add(review);
+    }
 }

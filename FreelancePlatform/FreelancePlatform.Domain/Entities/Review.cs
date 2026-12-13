@@ -7,10 +7,8 @@ namespace FreelancePlatform.Domain.Entities;
 public class Review : Entity<int>
 {
     public Contract Contract { get; private set; }
-
     public User Reviewer { get; private set; }
     public User TargetUser { get; private set; }
-
     public int Rating { get; private set; }
     public ReviewComment Comment { get; private set; }
 
@@ -34,10 +32,10 @@ public class Review : Entity<int>
         if (rating is < 1 or > 5)
             throw new InvalidRatingException(rating);
 
-        Contract = contract;
-        Reviewer = reviewer;
-        TargetUser = targetUser;
+        Contract = contract ?? throw new ArgumentNullValueException(nameof(contract));
+        Reviewer = reviewer ?? throw new ArgumentNullValueException(nameof(reviewer));
+        TargetUser = targetUser ?? throw new ArgumentNullValueException(nameof(targetUser));
+        Comment = comment ?? throw new ArgumentNullValueException(nameof(comment));
         Rating = rating;
-        Comment = comment;
     }
 }

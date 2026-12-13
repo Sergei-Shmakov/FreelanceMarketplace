@@ -1,4 +1,5 @@
 using FreelancePlatform.Domain.Base;
+using FreelancePlatform.Domain.Exceptions;
 using FreelancePlatform.ValueObjects.Objects;
 
 namespace FreelancePlatform.Domain.Entities;
@@ -15,7 +16,7 @@ public class Skill : Entity<int>
 
     public Skill(int id, Title name) : base(id)
     {
-        Name = name;
+        Name = name ?? throw new ArgumentNullValueException(nameof(name));
     }
 
     public override string ToString() => Name.Value;

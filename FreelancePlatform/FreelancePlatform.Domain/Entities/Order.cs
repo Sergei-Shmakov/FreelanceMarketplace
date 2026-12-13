@@ -14,7 +14,6 @@ public class Order : Entity<int>
     public Description Description { get; private set; }
     public Money Budget { get; private set; }
     public CategoryName Category { get; private set; }
-
     public OrderStatus Status { get; private set; }
 
     public IReadOnlyCollection<Proposal> Proposals => _proposals.AsReadOnly();
@@ -37,18 +36,19 @@ public class Order : Entity<int>
         Money budget,
         CategoryName category) : base(id)
     {
-        Client = client;
-        Title = title;
-        Description = description;
-        Budget = budget;
-        Category = category;
+        Client = client ?? throw new ArgumentNullValueException(nameof(client));
+        Title = title ?? throw new ArgumentNullValueException(nameof(title));
+        Description = description ?? throw new ArgumentNullValueException(nameof(description));
+        Budget = budget ?? throw new ArgumentNullValueException(nameof(budget));
+        Category = category ?? throw new ArgumentNullValueException(nameof(category));
 
         Status = OrderStatus.Open;
     }
 
     public void AddProposal(Proposal proposal)
     {
-        ArgumentNullException.ThrowIfNull(proposal);
+        if (proposal is null)
+            throw new ArgumentNullValueException(nameof(proposal));
 
         if (Status != OrderStatus.Open)
             throw new OrderClosedException(Id, Status);
@@ -71,7 +71,8 @@ public class Order : Entity<int>
 
     public Contract AcceptProposal(Proposal proposal, int contractId)
     {
-        ArgumentNullException.ThrowIfNull(proposal);
+        if (proposal is null)
+            throw new ArgumentNullValueException(nameof(proposal));
 
         if (Status != OrderStatus.Open)
             throw new OrderClosedException(Id, Status);

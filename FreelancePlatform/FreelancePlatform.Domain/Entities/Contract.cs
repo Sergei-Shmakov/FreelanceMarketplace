@@ -7,12 +7,9 @@ namespace FreelancePlatform.Domain.Entities;
 public class Contract : Entity<int>
 {
     public Order Order { get; private set; }
-
     public User Client { get; private set; }
     public User Freelancer { get; private set; }
-
     public ContractStatus Status { get; private set; }
-
     public DateTime StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
 
@@ -30,9 +27,9 @@ public class Contract : Entity<int>
         User client,
         User freelancer) : base(id)
     {
-        Order = order;
-        Client = client;
-        Freelancer = freelancer;
+        Order = order ?? throw new ArgumentNullValueException(nameof(order));
+        Client = client ?? throw new ArgumentNullValueException(nameof(client));
+        Freelancer = freelancer ?? throw new ArgumentNullValueException(nameof(freelancer));
 
         StartedAt = DateTime.UtcNow;
         Status = ContractStatus.InProgress;
@@ -51,7 +48,6 @@ public class Contract : Entity<int>
 
         Status = ContractStatus.Completed;
         CompletedAt = DateTime.UtcNow;
-
         Order.Complete();
     }
 }
