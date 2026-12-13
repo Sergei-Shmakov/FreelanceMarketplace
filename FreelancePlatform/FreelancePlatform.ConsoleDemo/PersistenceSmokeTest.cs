@@ -5,6 +5,7 @@ using FreelancePlatform.Infrastructure.EntityFramework;
 using FreelancePlatform.Infrastructure.EntityFramework.Repositories;
 using FreelancePlatform.ValueObjects.Exceptions;
 using FreelancePlatform.ValueObjects.Objects;
+using FreelancePlatform.ValueObjects.Validators;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -348,6 +349,36 @@ public static class PersistenceSmokeTest
         catch (InvalidUrlException)
         {
             Console.WriteLine("- ImageUrl отклоняет некорректный URL;");
+        }
+
+        try
+        {
+            _ = new Email("invalid-email");
+            throw new InvalidOperationException("Email принял некорректный адрес.");
+        }
+        catch (InvalidEmailException)
+        {
+            Console.WriteLine("- Email отклоняет некорректный адрес;");
+        }
+
+        try
+        {
+            _ = new Money(0m);
+            throw new InvalidOperationException("Money принял нулевую сумму.");
+        }
+        catch (InvalidMoneyException)
+        {
+            Console.WriteLine("- Money отклоняет нулевую сумму;");
+        }
+
+        try
+        {
+            _ = new Title(new string('x', TitleValidator.MAX_LENGTH + 1));
+            throw new InvalidOperationException("Title принял значение длиннее допустимого.");
+        }
+        catch (ValueTooLongException)
+        {
+            Console.WriteLine("- Title проверяет максимальную длину;");
         }
     }
 }
