@@ -205,6 +205,67 @@ public static class PersistenceSmokeTest
                     "Завершение контракта или связанного заказа не сохранилось в PostgreSQL.");
             }
 
+            // Создаём взаимные отзывы после завершения контракта.
+            context.ChangeTracker.Clear();
+
+            var reviewContract = await context.Contracts
+                .Include(item => item.Order)
+                .Include(item => item.Client)
+                .Include(item => item.Freelancer)
+                .FirstOrDefaultAsync(item => item.Id == contract.Id, CancellationToken.None)
+                ?? throw new InvalidOperationException("Не удалось загрузить контракт для отзывов.");
+
+            var reviewForFreelancer = new Review(
+                id + 20,
+                reviewContract,
+                reviewContract.Client,
+                reviewContract.Freelancer,
+                5,
+                new ReviewComment("Отличная работа."));
+
+            var reviewForClient = new Review(
+                id + 21,
+                reviewContract,
+                reviewContract.Freelancer,
+                reviewContract.Client,
+                4,
+                new ReviewComment("Хорошая коммуникация."));
+
+            reviewContract.Freelancer.AddReview(reviewForFreelancer);
+            reviewContract.Client.AddReview(reviewForClient);
+
+            await context.SaveChangesAsync(CancellationToken.None);
+            context.ChangeTracker.Clear();
+
+            var freelancerWithReviews = await userRepository.GetByIdAsync(
+                freelancer.Id, CancellationToken.None)
+                ?? throw new InvalidOperationException("Не удалось загрузить отзывы исполнителя.");
+
+            var clientWithReviews = await userRepository.GetByIdAsync(
+                client.Id, CancellationToken.None)
+                ?? throw new InvalidOperationException("Не удалось загрузить отзывы заказчика.");
+
+            if (freelancerWithReviews.Reviews.Count != 1 ||
+                freelancerWithReviews.Rating != 5m ||
+                freelancerWithReviews.Reviews.Single().Reviewer.Id != client.Id ||
+                freelancerWithReviews.Reviews.Single().Contract.Id != contract.Id)
+            {
+                throw new InvalidOperationException(
+                    "Отзыв исполнителя или его рейтинг некорректно сохранился/загрузился.");
+            }
+
+            if (clientWithReviews.Reviews.Count != 1 ||
+                clientWithReviews.Rating != 4m ||
+                clientWithReviews.Reviews.Single().Reviewer.Id != freelancer.Id ||
+                clientWithReviews.Reviews.Single().Contract.Id != contract.Id)
+            {
+                throw new InvalidOperationException(
+                    "Отзыв заказчика или его рейтинг некорректно сохранился/загрузился.");
+            }
+
+            Console.WriteLine("- взаимные отзывы сохранены и загружены;");
+            Console.WriteLine("- рейтинг пользователей корректно рассчитан;");
+
             // Проверяем уникальный индекс Email на стороне PostgreSQL.
             context.ChangeTracker.Clear();
 
@@ -237,6 +298,7 @@ public static class PersistenceSmokeTest
             Console.WriteLine("- заказ и отклик сохранены и прочитаны;");
             Console.WriteLine("- связанный исполнитель загружен;");
             Console.WriteLine("- изменение статуса заказа сохранено;");
+            Console.WriteLine("- взаимные отзывы и рейтинг сохранены;");
             Console.WriteLine("Тестовые записи будут отменены через Rollback.");
         }
         finally
@@ -336,8 +398,96 @@ public static class PersistenceSmokeTest
             Console.WriteLine("- домен проверяет заказ даже при совпадении ID отклика;");
         }
 
+        var incompleteContract = new Contract(id + 12, anotherOrder, client, freelancer);
+
+        try
+        {
+            _ = new Review(
+                id + 13,
+                incompleteContract,
+                client,
+                freelancer,
+                5,
+                new ReviewComment("Слишком ранний отзыв."));
+
+            throw new InvalidOperationException(
+                "Домен разрешил оставить отзыв до завершения контракта.");
+        }
+        catch (InvalidReviewException)
+        {
+            Console.WriteLine("- отзыв нельзя оставить до завершения контракта;");
+        }
+
         var contract = order.AcceptProposal(proposal, id + 7);
         contract.Complete();
+
+        var reviewForFreelancer = new Review(
+            id + 14,
+            contract,
+            client,
+            freelancer,
+            5,
+            new ReviewComment("Отличная работа."));
+
+        freelancer.AddReview(reviewForFreelancer);
+
+        if (freelancer.Rating != 5m)
+            throw new InvalidOperationException("Рейтинг исполнителя рассчитан неверно.");
+
+        try
+        {
+            client.AddReview(reviewForFreelancer);
+
+            throw new InvalidOperationException(
+                "Пользователь принял отзыв, адресованный другому человеку.");
+        }
+        catch (InvalidReviewException)
+        {
+            Console.WriteLine("- пользователь не может добавить чужой отзыв;");
+        }
+
+        try
+        {
+            freelancer.AddReview(new Review(
+                id + 15,
+                contract,
+                client,
+                freelancer,
+                4,
+                new ReviewComment("Повторный отзыв.")));
+
+            throw new InvalidOperationException(
+                "Пользователь принял повторный отзыв от одного участника контракта.");
+        }
+        catch (InvalidReviewException)
+        {
+            Console.WriteLine("- повторный отзыв от одного участника контракта запрещён;");
+        }
+
+        var outsider = new User(
+            id + 16,
+            new UserName("Посторонний пользователь"),
+            new Email($"outsider-{id}@example.test"),
+            new PasswordHash("domain-test-hash"),
+            UserRole.Client);
+
+        try
+        {
+            _ = new Review(
+                id + 17,
+                contract,
+                outsider,
+                freelancer,
+                5,
+                new ReviewComment("Чужой отзыв."));
+
+            throw new InvalidOperationException(
+                "Домен разрешил оставить отзыв человеку, не участвовавшему в контракте.");
+        }
+        catch (InvalidReviewException)
+        {
+            Console.WriteLine("- отзыв доступен только участникам контракта;");
+        }
 
         if (proposal.Accept())
             throw new InvalidOperationException("Повторное принятие уже принятого отклика изменило его статус.");
