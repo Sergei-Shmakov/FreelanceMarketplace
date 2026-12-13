@@ -1,5 +1,6 @@
 using FreelancePlatform.Domain.Entities;
 using FreelancePlatform.ValueObjects.Objects;
+using FreelancePlatform.ValueObjects.Validators;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -19,12 +20,11 @@ public sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
 
-        builder.Property(x => x.Rating)
-            .IsRequired();
+        builder.Property(x => x.Rating).IsRequired();
 
         builder.Property(x => x.Comment)
             .HasConversion(value => value.Value, value => new ReviewComment(value))
-            .HasMaxLength(2000)
+            .HasMaxLength(ReviewCommentValidator.MAX_LENGTH)
             .IsRequired();
 
         builder.HasOne(x => x.Contract)
