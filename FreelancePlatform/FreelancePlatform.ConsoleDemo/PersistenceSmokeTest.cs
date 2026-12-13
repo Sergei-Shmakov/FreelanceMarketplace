@@ -1,7 +1,9 @@
 using FreelancePlatform.Domain.Entities;
 using FreelancePlatform.Domain.Enums;
+using FreelancePlatform.Domain.Exceptions;
 using FreelancePlatform.Infrastructure.EntityFramework;
 using FreelancePlatform.Infrastructure.EntityFramework.Repositories;
+using FreelancePlatform.ValueObjects.Exceptions;
 using FreelancePlatform.ValueObjects.Objects;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -12,6 +14,8 @@ public static class PersistenceSmokeTest
 {
     public static async Task RunAsync()
     {
+        VerifyDomainRules();
+
         var connectionString =
             Environment.GetEnvironmentVariable("FREELANCEPLATFORM_CONNECTION_STRING");
 
@@ -133,17 +137,20 @@ public static class PersistenceSmokeTest
                     "Отклик или связанный исполнитель не загрузились вместе с заказом.");
             }
 
-            // Проверяем, что составной уникальный индекс запрещает повторный отклик.
-            loadedOrder.AddProposal(new Proposal(
+            // Проверяем ограничение PostgreSQL напрямую, минуя доменный метод AddProposal.
+            // Это подтверждает, что уникальность защищена не только кодом Domain.
+            var duplicateProposal = new Proposal(
                 id + 8,
                 loadedOrder,
                 loadedOrder.Proposals.Single().Freelancer,
                 new Description("Повторный тестовый отклик."),
-                new Money(1050m)));
+                new Money(1050m));
+
+            context.Proposals.Add(duplicateProposal);
 
             try
             {
-                await orderRepository.UpdateAsync(loadedOrder);
+                await context.SaveChangesAsync();
 
                 throw new InvalidOperationException(
                     "База данных разрешила повторный отклик того же исполнителя на заказ.");
@@ -211,6 +218,131 @@ public static class PersistenceSmokeTest
         finally
         {
             await transaction.RollbackAsync();
+        }
+    }
+
+    private static void VerifyDomainRules()
+    {
+        var id = Random.Shared.Next(1_000_000, 1_500_000_000);
+
+        var client = new User(
+            id,
+            new UserName("Проверка домена"),
+            new Email($"domain-client-{id}@example.test"),
+            new PasswordHash("domain-test-hash"),
+            UserRole.Client);
+
+        var freelancer = new User(
+            id + 1,
+            new UserName("Проверка исполнителя"),
+            new Email($"domain-freelancer-{id}@example.test"),
+            new PasswordHash("domain-test-hash"),
+            UserRole.Freelancer);
+
+        var order = new Order(
+            id + 2,
+            client,
+            new Title("Доменная проверка"),
+            new Description("Проверка бизнес-правил без обращения к БД."),
+            new Money(100m),
+            new CategoryName("Тестирование"));
+
+        var proposal = new Proposal(
+            id + 3,
+            order,
+            freelancer,
+            new Description("Первый отклик."),
+            new Money(90m));
+
+        order.AddProposal(proposal);
+
+        try
+        {
+            order.AddProposal(new Proposal(
+                id + 4,
+                order,
+                freelancer,
+                new Description("Повторный отклик."),
+                new Money(80m)));
+
+            throw new InvalidOperationException(
+                "Домен разрешил исполнителю отправить повторный отклик.");
+        }
+        catch (DuplicateProposalException)
+        {
+            Console.WriteLine("- домен запрещает повторный отклик исполнителя;");
+        }
+
+        var anotherOrder = new Order(
+            id + 5,
+            client,
+            new Title("Другой заказ"),
+            new Description("Заказ для проверки принадлежности отклика."),
+            new Money(200m),
+            new CategoryName("Тестирование"));
+
+        try
+        {
+            anotherOrder.AcceptProposal(proposal, id + 6);
+
+            throw new InvalidOperationException(
+                "Домен разрешил принять отклик, принадлежащий другому заказу.");
+        }
+        catch (ProposalNotFoundException)
+        {
+            Console.WriteLine("- домен не принимает отклик чужого заказа;");
+        }
+
+        var contract = order.AcceptProposal(proposal, id + 7);
+        contract.Complete();
+
+        try
+        {
+            contract.Complete();
+
+            throw new InvalidOperationException(
+                "Домен разрешил повторно завершить контракт.");
+        }
+        catch (ContractAlreadyCompletedException)
+        {
+            Console.WriteLine("- домен запрещает повторное завершение контракта;");
+        }
+
+        try
+        {
+            order.AddProposal(new Proposal(
+                id + 8,
+                order,
+                freelancer,
+                new Description("Отклик после завершения заказа."),
+                new Money(70m)));
+
+            throw new InvalidOperationException(
+                "Домен разрешил отправить отклик на завершённый заказ.");
+        }
+        catch (OrderClosedException)
+        {
+            Console.WriteLine("- домен запрещает отклики на закрытый заказ;");
+        }
+
+        if (!new Email("VALUE@example.test").Equals(new Email("value@example.test")))
+        {
+            throw new InvalidOperationException(
+                "Value Objects не сравниваются по нормализованному значению.");
+        }
+
+        Console.WriteLine("- Value Objects сравниваются по значению;");
+
+        try
+        {
+            _ = new ImageUrl("not-a-valid-absolute-url");
+
+            throw new InvalidOperationException(
+                "ImageUrl принял некорректный абсолютный URL.");
+        }
+        catch (InvalidUrlException)
+        {
+            Console.WriteLine("- ImageUrl отклоняет некорректный URL;");
         }
     }
 }

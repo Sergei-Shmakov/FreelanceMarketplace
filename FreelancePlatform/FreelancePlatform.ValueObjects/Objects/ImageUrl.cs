@@ -12,6 +12,10 @@ public sealed class ImageUrl : ValueObject<string>
     private static string Validate(string value)
     {
         Guard.AgainstEmpty(value, nameof(ImageUrl));
-        return value.Trim();
+
+        var normalizedValue = value.Trim();
+        Guard.AgainstInvalidUrl(normalizedValue);
+
+        return normalizedValue;
     }
 }

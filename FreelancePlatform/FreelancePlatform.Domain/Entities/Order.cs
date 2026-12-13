@@ -1,5 +1,6 @@
 using FreelancePlatform.Domain.Base;
 using FreelancePlatform.Domain.Enums;
+using FreelancePlatform.Domain.Exceptions;
 using FreelancePlatform.ValueObjects.Objects;
 
 namespace FreelancePlatform.Domain.Entities;
@@ -47,15 +48,44 @@ public class Order : Entity<int>
 
     public void AddProposal(Proposal proposal)
     {
+        ArgumentNullException.ThrowIfNull(proposal);
+
+        if (Status != OrderStatus.Open)
+            throw new OrderClosedException(Id, Status);
+
+        if (proposal.Order.Id != Id)
+        {
+            throw new ArgumentException(
+                "Отклик должен относиться к этому заказу.",
+                nameof(proposal));
+        }
+
+        if (_proposals.Any(existing =>
+                existing.Freelancer.Id == proposal.Freelancer.Id))
+        {
+            throw new DuplicateProposalException(Id, proposal.Freelancer.Id);
+        }
+
         _proposals.Add(proposal);
     }
 
     public Contract AcceptProposal(Proposal proposal, int contractId)
     {
-        proposal.Accept();
+        ArgumentNullException.ThrowIfNull(proposal);
+
+        if (Status != OrderStatus.Open)
+            throw new OrderClosedException(Id, Status);
+
+        var storedProposal = _proposals.FirstOrDefault(
+            existing => existing.Id == proposal.Id && existing.Order.Id == Id);
+
+        if (storedProposal is null)
+            throw new ProposalNotFoundException(proposal.Id, Id);
+
+        storedProposal.Accept();
         Status = OrderStatus.InProgress;
 
-        return new Contract(contractId, this, Client, proposal.Freelancer);
+        return new Contract(contractId, this, Client, storedProposal.Freelancer);
     }
 
     public void Complete()
