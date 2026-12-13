@@ -35,7 +35,7 @@ public static class PersistenceSmokeTest
 
         try
         {
-            var id = Random.Shared.Next(1_000_000, int.MaxValue - 10);
+            var id = Random.Shared.Next(1_000_000, 1_500_000_000);
 
             var client = new User(
                 id,
@@ -462,6 +462,23 @@ public static class PersistenceSmokeTest
         catch (InvalidReviewException)
         {
             Console.WriteLine("- повторный отзыв от одного участника контракта запрещён;");
+        }
+
+        try
+        {
+            _ = new Review(
+                id + 18,
+                contract,
+                client,
+                freelancer,
+                0,
+                new ReviewComment("Некорректная оценка."));
+
+            throw new InvalidOperationException("Домен разрешил оценку меньше 1.");
+        }
+        catch (InvalidRatingException)
+        {
+            Console.WriteLine("- оценка отзыва должна находиться в диапазоне от 1 до 5;");
         }
 
         var outsider = new User(
