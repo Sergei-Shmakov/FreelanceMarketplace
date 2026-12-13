@@ -8,6 +8,12 @@ if (args.Contains("--application-smoke-test", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
+if (args.Contains("--application-db-smoke-test", StringComparer.OrdinalIgnoreCase))
+{
+    await FreelancePlatform.ConsoleDemo.ApplicationPersistenceSmokeTest.RunAsync();
+    return;
+}
+
 if (args.Contains("--db-smoke-test", StringComparer.OrdinalIgnoreCase))
 {
     await FreelancePlatform.ConsoleDemo.PersistenceSmokeTest.RunAsync();
