@@ -37,7 +37,36 @@ public class Proposal : Entity<int>
         Status = ProposalStatus.Pending;
     }
 
-    public void Accept() => Status = ProposalStatus.Accepted;
+    public bool Accept()
+    {
+        if (Status == ProposalStatus.Accepted)
+            return false;
 
-    public void Reject() => Status = ProposalStatus.Rejected;
+        if (Status != ProposalStatus.Pending)
+        {
+            throw new InvalidOperationException(
+                $"Нельзя принять отклик №{Id} со статусом '{Status}'.");
+        }
+
+        if (Order.Status != OrderStatus.Open)
+            throw new OrderClosedException(Order.Id, Order.Status);
+
+        Status = ProposalStatus.Accepted;
+        return true;
+    }
+
+    public bool Reject()
+    {
+        if (Status == ProposalStatus.Rejected)
+            return false;
+
+        if (Status != ProposalStatus.Pending)
+        {
+            throw new InvalidOperationException(
+                $"Нельзя отклонить отклик №{Id} со статусом '{Status}'.");
+        }
+
+        Status = ProposalStatus.Rejected;
+        return true;
+    }
 }

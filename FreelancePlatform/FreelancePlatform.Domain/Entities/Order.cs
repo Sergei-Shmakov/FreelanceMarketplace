@@ -86,14 +86,34 @@ public class Order : Entity<int>
         if (storedProposal is null)
             throw new ProposalNotFoundException(proposal.Id, Id);
 
-        storedProposal.Accept();
+        if (!storedProposal.Accept())
+        {
+            throw new InvalidOperationException(
+                $"Отклик №{storedProposal.Id} уже был принят.");
+        }
+
         Status = OrderStatus.InProgress;
 
         return new Contract(contractId, this, Client, storedProposal.Freelancer);
     }
 
-    public void Complete()
+    /// <summary>
+    /// Завершает заказ, если по нему выполняется контракт.
+    /// Возвращает false, если заказ уже завершён.
+    /// </summary>
+    public bool Complete()
     {
+        if (Status == OrderStatus.Completed)
+            return false;
+
+        if (Status != OrderStatus.InProgress)
+        {
+            throw new InvalidOperationException(
+                $"Нельзя завершить заказ №{Id} со статусом '{Status}'. " +
+                "Заказ должен находиться в работе.");
+        }
+
         Status = OrderStatus.Completed;
+        return true;
     }
 }

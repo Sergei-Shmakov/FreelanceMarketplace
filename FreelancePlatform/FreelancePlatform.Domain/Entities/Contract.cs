@@ -46,8 +46,15 @@ public class Contract : Entity<int>
                 $"Нельзя завершить отменённый контракт №{Id}.");
         }
 
+        // Сначала проверяем и завершаем заказ, чтобы контракт не получил
+        // статус Completed, если заказ не может быть завершён.
+        if (!Order.Complete())
+        {
+            throw new InvalidOperationException(
+                $"Заказ №{Order.Id} уже завершён, хотя контракт №{Id} ещё не завершён.");
+        }
+
         Status = ContractStatus.Completed;
         CompletedAt = DateTime.UtcNow;
-        Order.Complete();
     }
 }
