@@ -299,6 +299,25 @@ public static class PersistenceSmokeTest
             Console.WriteLine("- домен не принимает отклик чужого заказа;");
         }
 
+        var foreignProposalWithSameId = new Proposal(
+            proposal.Id,
+            anotherOrder,
+            freelancer,
+            new Description("Отклик с совпадающим идентификатором из другого заказа."),
+            new Money(85m));
+
+        try
+        {
+            order.AcceptProposal(foreignProposalWithSameId, id + 10);
+
+            throw new InvalidOperationException(
+                "Домен принял одноимённый отклик, принадлежащий другому заказу.");
+        }
+        catch (ProposalNotFoundException)
+        {
+            Console.WriteLine("- домен проверяет заказ даже при совпадении ID отклика;");
+        }
+
         var contract = order.AcceptProposal(proposal, id + 7);
         contract.Complete();
 
