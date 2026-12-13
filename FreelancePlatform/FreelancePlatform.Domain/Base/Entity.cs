@@ -1,9 +1,17 @@
 namespace FreelancePlatform.Domain.Base;
-/// <summary>Базовая сущность доменной модели.</summary>
-public abstract class Entity<TId> where TId : struct, IEquatable<TId>
+
+/// <summary>
+/// Базовая сущность доменной модели.
+/// </summary>
+public abstract class Entity<TId>(TId id)
+    where TId : struct, IEquatable<TId>
 {
-    public TId Id { get; }
-    /// <summary>Конструктор для материализации сущностей ORM.</summary>
-    protected Entity() : this(default) { }
-    protected Entity(TId id) { Id = id; }
+    public TId Id { get; } = id;
+
+    /// <summary>
+    /// Защищённый конструктор для Entity Framework.
+    /// </summary>
+    protected Entity() : this(default!)
+    {
+    }
 }
