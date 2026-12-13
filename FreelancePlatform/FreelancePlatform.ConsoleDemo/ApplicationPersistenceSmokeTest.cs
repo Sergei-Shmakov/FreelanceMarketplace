@@ -67,6 +67,31 @@ public static class ApplicationPersistenceSmokeTest
 
             Console.WriteLine("- UserService создаёт пользователей через репозитории;");
 
+            var skill = await userService.AddSkillAsync(new AddSkillDto
+            {
+                Id = id + 7,
+                UserId = freelancer.Id,
+                Name = "Application C#"
+            }, cancellationToken);
+
+            var portfolioItem = await userService.AddPortfolioItemAsync(new AddPortfolioItemDto
+            {
+                Id = id + 8,
+                UserId = freelancer.Id,
+                Title = "Application Portfolio",
+                Description = "Портфолио, добавленное через прикладной сервис.",
+                ImageUrl = "https://example.test/application-portfolio.png"
+            }, cancellationToken);
+
+            if (skill.Name != "Application C#" ||
+                portfolioItem.Title != "Application Portfolio")
+            {
+                throw new InvalidOperationException(
+                    "UserService некорректно вернул DTO навыка или портфолио.");
+            }
+
+            Console.WriteLine("- UserService добавляет навыки и портфолио;");
+
             var createdOrder = await orderService.CreateAsync(new CreateOrderDto
             {
                 Id = id + 2,
@@ -160,6 +185,38 @@ public static class ApplicationPersistenceSmokeTest
 
             Console.WriteLine("- ReviewService сохраняет взаимные отзывы;");
 
+            var rejectedOrder = await orderService.CreateAsync(new CreateOrderDto
+            {
+                Id = id + 9,
+                ClientId = client.Id,
+                Title = "Проверка отклонения отклика",
+                Description = "Второй заказ для проверки RejectProposalAsync.",
+                Budget = 500m,
+                Category = "Тестирование"
+            }, cancellationToken);
+
+            var pendingProposal = await orderService.AddProposalAsync(new CreateProposalDto
+            {
+                Id = id + 10,
+                OrderId = rejectedOrder.Id,
+                FreelancerId = freelancer.Id,
+                Message = "Отклик для проверки отклонения.",
+                ProposedPrice = 450m
+            }, cancellationToken);
+
+            var rejectedProposal = await orderService.RejectProposalAsync(
+                rejectedOrder.Id,
+                pendingProposal.Id,
+                cancellationToken);
+
+            if (rejectedProposal.Status != ProposalStatus.Rejected)
+            {
+                throw new InvalidOperationException(
+                    "OrderService не сохранил отклонение отклика.");
+            }
+
+            Console.WriteLine("- OrderService отклоняет отклик через доменную модель;");
+
             var freelancerWithReviews = await userService.GetByIdAsync(
                 freelancer.Id, cancellationToken)
                 ?? throw new InvalidOperationException(
@@ -207,7 +264,11 @@ public static class ApplicationPersistenceSmokeTest
             if (listedFreelancer.Reviews.Count != 1 ||
                 listedFreelancer.Reviews.Single().TargetUserId != freelancer.Id ||
                 listedFreelancer.Reviews.Single().ReviewerId != client.Id ||
-                listedFreelancer.Rating != 5m)
+                listedFreelancer.Rating != 5m ||
+                listedFreelancer.Skills.Count != 1 ||
+                listedFreelancer.Skills.Single().Name != "Application C#" ||
+                listedFreelancer.Portfolio.Count != 1 ||
+                listedFreelancer.Portfolio.Single().Title != "Application Portfolio")
             {
                 throw new InvalidOperationException(
                     "UserService.GetAllAsync некорректно преобразовал отзывы пользователя.");
@@ -220,10 +281,23 @@ public static class ApplicationPersistenceSmokeTest
 
             if (listedOrder.Proposals.Count != 1 ||
                 listedOrder.Proposals.Single().FreelancerId != freelancer.Id ||
-                listedOrder.Proposals.Single().FreelancerName != freelancer.Name)
+                listedOrder.Proposals.Single().FreelancerName != freelancer.Name ||
+                listedOrder.Proposals.Single().Status != ProposalStatus.Accepted)
             {
                 throw new InvalidOperationException(
                     "OrderService.GetAllAsync некорректно загрузил отклики или исполнителя.");
+            }
+
+            var rejectedOrderFromList = allOrders.FirstOrDefault(item => item.Id == rejectedOrder.Id)
+                ?? throw new InvalidOperationException(
+                    "OrderService.GetAllAsync не вернул заказ с отклонённым откликом.");
+
+            if (rejectedOrderFromList.Status != OrderStatus.Open ||
+                rejectedOrderFromList.Proposals.Count != 1 ||
+                rejectedOrderFromList.Proposals.Single().Status != ProposalStatus.Rejected)
+            {
+                throw new InvalidOperationException(
+                    "Отклонение отклика некорректно сохранило состояние заказа или отклика.");
             }
 
             Console.WriteLine("- сервисы повторно загружают DTO из PostgreSQL;");

@@ -7,4 +7,8 @@ public interface IUserService
     Task<UserDto> CreateAsync(CreateUserDto dto, CancellationToken cancellationToken);
     Task<UserDto?> GetByIdAsync(int id, CancellationToken cancellationToken);
     Task<IReadOnlyCollection<UserDto>> GetAllAsync(CancellationToken cancellationToken);
+    Task<SkillDto> AddSkillAsync(AddSkillDto dto, CancellationToken cancellationToken);
+    Task<PortfolioItemDto> AddPortfolioItemAsync(
+        AddPortfolioItemDto dto,
+        CancellationToken cancellationToken);
 }

@@ -10,6 +10,10 @@ public interface IOrderService
     Task<OrderDto?> GetByIdAsync(int id, CancellationToken cancellationToken);
     Task<IReadOnlyCollection<OrderDto>> GetAllAsync(CancellationToken cancellationToken);
     Task<ProposalDto> AddProposalAsync(CreateProposalDto dto, CancellationToken cancellationToken);
+    Task<ProposalDto> RejectProposalAsync(
+        int orderId,
+        int proposalId,
+        CancellationToken cancellationToken);
     Task<ContractDto> AcceptProposalAsync(
         int orderId,
         int proposalId,

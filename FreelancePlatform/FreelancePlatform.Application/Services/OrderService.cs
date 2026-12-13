@@ -75,6 +75,29 @@ public sealed class OrderService(
         return mapper.Map<ProposalDto>(proposal);
     }
 
+    public async Task<ProposalDto> RejectProposalAsync(
+        int orderId,
+        int proposalId,
+        CancellationToken cancellationToken)
+    {
+        var order = await orderRepository.GetByIdAsync(orderId, cancellationToken)
+            ?? throw new KeyNotFoundException($"Заказ с ID={orderId} не найден.");
+
+        var proposal = order.Proposals.FirstOrDefault(item => item.Id == proposalId)
+            ?? throw new KeyNotFoundException(
+                $"Отклик с ID={proposalId} не найден в заказе с ID={orderId}.");
+
+        var statusChanged = proposal.Reject();
+
+        if (statusChanged &&
+            !await orderRepository.UpdateAsync(order, cancellationToken))
+        {
+            throw new InvalidOperationException("Не удалось сохранить отклонение отклика.");
+        }
+
+        return mapper.Map<ProposalDto>(proposal);
+    }
+
     public async Task<ContractDto> AcceptProposalAsync(
         int orderId,
         int proposalId,

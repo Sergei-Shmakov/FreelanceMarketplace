@@ -39,4 +39,43 @@ public sealed class UserService(
         var users = await userRepository.GetAllAsync(cancellationToken, asNoTracking: true);
         return mapper.Map<IReadOnlyCollection<UserDto>>(users);
     }
+
+    public async Task<SkillDto> AddSkillAsync(
+        AddSkillDto dto,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        var user = await userRepository.GetByIdAsync(dto.UserId, cancellationToken)
+            ?? throw new KeyNotFoundException($"Пользователь с ID={dto.UserId} не найден.");
+
+        var skill = mapper.Map<Skill>(dto);
+        user.AddSkill(skill);
+
+        if (!await userRepository.UpdateAsync(user, cancellationToken))
+            throw new InvalidOperationException("Не удалось сохранить навык пользователя.");
+
+        return mapper.Map<SkillDto>(skill);
+    }
+
+    public async Task<PortfolioItemDto> AddPortfolioItemAsync(
+        AddPortfolioItemDto dto,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        var user = await userRepository.GetByIdAsync(dto.UserId, cancellationToken)
+            ?? throw new KeyNotFoundException($"Пользователь с ID={dto.UserId} не найден.");
+
+        var portfolioItem = mapper.Map<PortfolioItem>(dto);
+        user.AddPortfolioItem(portfolioItem);
+
+        if (!await userRepository.UpdateAsync(user, cancellationToken))
+        {
+            throw new InvalidOperationException(
+                "Не удалось сохранить элемент портфолио пользователя.");
+        }
+
+        return mapper.Map<PortfolioItemDto>(portfolioItem);
+    }
 }

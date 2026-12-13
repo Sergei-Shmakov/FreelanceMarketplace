@@ -28,6 +28,20 @@ public sealed class FreelancePlatformMappingProfile : Profile
             .ForMember(destination => destination.Email,
                 options => options.MapFrom(source => source.Email.Value));
 
+        CreateMap<AddSkillDto, Skill>()
+            .ConstructUsing(source => new Skill(
+                source.Id,
+                new Title(source.Name)))
+            .ForAllMembers(options => options.Ignore());
+
+        CreateMap<AddPortfolioItemDto, PortfolioItem>()
+            .ConstructUsing(source => new PortfolioItem(
+                source.Id,
+                new Title(source.Title),
+                new Description(source.Description),
+                new ImageUrl(source.ImageUrl)))
+            .ForAllMembers(options => options.Ignore());
+
         CreateMap<Skill, SkillDto>()
             .ForMember(destination => destination.Name,
                 options => options.MapFrom(source => source.Name.Value));
