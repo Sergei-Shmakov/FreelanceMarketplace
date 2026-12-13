@@ -266,12 +266,21 @@ public static class PersistenceSmokeTest
             Console.WriteLine("- взаимные отзывы сохранены и загружены;");
             Console.WriteLine("- рейтинг пользователей корректно рассчитан;");
 
+            // UserRepository загрузил отзывы вместе с контрактами и начал их отслеживать.
+            // Повторно получаем контракт из текущего DbContext, чтобы использовать тот же экземпляр.
+            var trackedReviewContract = await context.Contracts
+                .Include(item => item.Client)
+                .Include(item => item.Freelancer)
+                .FirstOrDefaultAsync(item => item.Id == contract.Id, CancellationToken.None)
+                ?? throw new InvalidOperationException(
+                    "Не удалось получить отслеживаемый контракт для проверки уникальности отзывов.");
+
             // Проверяем уникальное ограничение БД напрямую, обходя User.AddReview.
             var duplicateReview = new Review(
                 id + 22,
-                reviewContract,
-                reviewContract.Client,
-                reviewContract.Freelancer,
+                trackedReviewContract,
+                trackedReviewContract.Client,
+                trackedReviewContract.Freelancer,
                 3,
                 new ReviewComment("Повторный отзыв для проверки ограничения БД."));
 
