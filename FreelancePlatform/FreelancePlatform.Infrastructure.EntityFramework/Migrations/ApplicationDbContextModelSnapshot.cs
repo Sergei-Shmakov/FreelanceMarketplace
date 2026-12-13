@@ -180,11 +180,13 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ContractId");
-
                     b.HasIndex("ReviewerId");
 
                     b.HasIndex("TargetUserId");
+
+                    b.HasIndex("ContractId", "ReviewerId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Reviews_ContractId_ReviewerId");
 
                     b.ToTable("Reviews", null, t =>
                         {
