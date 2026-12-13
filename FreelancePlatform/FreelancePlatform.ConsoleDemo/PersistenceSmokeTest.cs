@@ -266,6 +266,32 @@ public static class PersistenceSmokeTest
             Console.WriteLine("- взаимные отзывы сохранены и загружены;");
             Console.WriteLine("- рейтинг пользователей корректно рассчитан;");
 
+            // Проверяем уникальное ограничение БД напрямую, обходя User.AddReview.
+            var duplicateReview = new Review(
+                id + 22,
+                reviewContract,
+                reviewContract.Client,
+                reviewContract.Freelancer,
+                3,
+                new ReviewComment("Повторный отзыв для проверки ограничения БД."));
+
+            context.Reviews.Add(duplicateReview);
+
+            try
+            {
+                await context.SaveChangesAsync(CancellationToken.None);
+
+                throw new InvalidOperationException(
+                    "База данных разрешила повторный отзыв участника по одному контракту.");
+            }
+            catch (DbUpdateException exception)
+                when (exception.GetBaseException() is PostgresException postgresException &&
+                      postgresException.SqlState == PostgresErrorCodes.UniqueViolation)
+            {
+                context.ChangeTracker.Clear();
+                Console.WriteLine("- повторный отзыв отклонён уникальным индексом PostgreSQL;");
+            }
+
             // Проверяем уникальный индекс Email на стороне PostgreSQL.
             context.ChangeTracker.Clear();
 

@@ -22,6 +22,11 @@ public sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
 
         builder.Property(x => x.Rating).IsRequired();
 
+        // Один участник контракта может оставить только один отзыв по этому контракту.
+        builder.HasIndex("ContractId", "ReviewerId")
+            .IsUnique()
+            .HasDatabaseName("IX_Reviews_ContractId_ReviewerId");
+
         builder.Property(x => x.Comment)
             .HasConversion(value => value.Value, value => new ReviewComment(value))
             .HasMaxLength(ReviewCommentValidator.MAX_LENGTH)
