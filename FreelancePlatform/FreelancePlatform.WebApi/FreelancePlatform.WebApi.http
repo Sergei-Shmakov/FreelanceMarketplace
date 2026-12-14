@@ -1,0 +1,105 @@
+@baseUrl = https://localhost:7080
+@clientToken = REPLACE_WITH_CLIENT_ACCESS_TOKEN
+@freelancerToken = REPLACE_WITH_FREELANCER_ACCESS_TOKEN
+@orderId = REPLACE_WITH_ORDER_ID
+@proposalId = REPLACE_WITH_PROPOSAL_ID
+@contractId = REPLACE_WITH_CONTRACT_ID
+@targetUserId = 2
+
+### Health
+GET {{baseUrl}}/health
+
+### Register a client. Save accessToken from the response as clientToken.
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Заказчик API",
+  "email": "client-api@example.test",
+  "password": "ClientPassword123!",
+  "role": "Client"
+}
+
+### Register a freelancer. Save accessToken from the response as freelancerToken.
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Исполнитель API",
+  "email": "freelancer-api@example.test",
+  "password": "FreelancerPassword123!",
+  "role": "Freelancer"
+}
+
+### Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "client-api@example.test",
+  "password": "ClientPassword123!"
+}
+
+### List orders (public)
+GET {{baseUrl}}/api/orders
+
+### Create an order (client)
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "title": "Разработка лендинга",
+  "description": "Нужен адаптивный лендинг для небольшого проекта.",
+  "budget": 50000,
+  "category": "Web development"
+}
+
+### Add a proposal (freelancer)
+POST {{baseUrl}}/api/orders/{{orderId}}/proposals
+Authorization: Bearer {{freelancerToken}}
+Content-Type: application/json
+
+{
+  "message": "Готов выполнить работу.",
+  "proposedPrice": 45000
+}
+
+### Accept proposal (order owner / client)
+POST {{baseUrl}}/api/orders/{{orderId}}/proposals/{{proposalId}}/accept
+Authorization: Bearer {{clientToken}}
+
+### Complete contract (order owner / client)
+POST {{baseUrl}}/api/contracts/{{contractId}}/complete
+Authorization: Bearer {{clientToken}}
+
+### Add a review (contract participant)
+POST {{baseUrl}}/api/contracts/{{contractId}}/reviews
+Authorization: Bearer {{clientToken}}
+Content-Type: application/json
+
+{
+  "targetUserId": {{targetUserId}},
+  "rating": 5,
+  "comment": "Отличная работа."
+}
+
+### Add a skill (freelancer)
+POST {{baseUrl}}/api/users/me/skills
+Authorization: Bearer {{freelancerToken}}
+Content-Type: application/json
+
+{
+  "name": "C#"
+}
+
+### Add a portfolio item (freelancer)
+POST {{baseUrl}}/api/users/me/portfolio
+Authorization: Bearer {{freelancerToken}}
+Content-Type: application/json
+
+{
+  "title": "Мой проект",
+  "description": "Краткое описание проекта.",
+  "imageUrl": "https://example.test/portfolio.png"
+}

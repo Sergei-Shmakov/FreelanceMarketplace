@@ -22,6 +22,8 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.HasSequence<int>("FreelancePlatform_Id_seq");
+
             modelBuilder.Entity("FreelancePlatform.Domain.Entities.Contract", b =>
                 {
                     b.Property<int>("Id")

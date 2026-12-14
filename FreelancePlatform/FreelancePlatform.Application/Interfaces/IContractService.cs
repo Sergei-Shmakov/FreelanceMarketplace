@@ -4,5 +4,5 @@ namespace FreelancePlatform.Application.Interfaces;
 
 public interface IContractService
 {
-    Task<ContractDto> CompleteAsync(int contractId, CancellationToken cancellationToken);
+    Task<ContractDto> CompleteAsync(int contractId, int clientId, CancellationToken cancellationToken);
 }

@@ -4,6 +4,7 @@
   <Project Path="../FreelancePlatform.Domain.Repositories.Abstractions/FreelancePlatform.Domain.Repositories.Abstractions.csproj" />
   <Project Path="../FreelancePlatform.Application/FreelancePlatform.Application.csproj" />
   <Project Path="../FreelancePlatform.Infrastructure.EntityFramework/FreelancePlatform.Infrastructure.EntityFramework.csproj" />
+  <Project Path="../FreelancePlatform.WebApi/FreelancePlatform.WebApi.csproj" />
   <Project Path="FreelancePlatform.ConsoleDemo.csproj">
     <BuildDependency Project="../FreelancePlatform.Domain/FreelancePlatform.Domain.csproj" />
   </Project>

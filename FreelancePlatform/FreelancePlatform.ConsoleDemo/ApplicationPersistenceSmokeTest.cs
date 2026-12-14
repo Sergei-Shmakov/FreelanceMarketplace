@@ -171,9 +171,22 @@ public static class ApplicationPersistenceSmokeTest
 
             Console.WriteLine("- OrderService сохраняет отклик;");
 
+            await AssertThrowsAsync<UnauthorizedAccessException>(
+                async () =>
+                {
+                    await orderService.AcceptProposalAsync(
+                        createdOrder.Id,
+                        proposal.Id,
+                        freelancer.Id,
+                        id + 16,
+                        cancellationToken);
+                },
+                "исполнитель не может принять отклик");
+
             var contract = await orderService.AcceptProposalAsync(
                 createdOrder.Id,
                 proposal.Id,
+                client.Id,
                 id + 4,
                 cancellationToken);
 
@@ -185,8 +198,19 @@ public static class ApplicationPersistenceSmokeTest
 
             Console.WriteLine("- принятие отклика создаёт и сохраняет контракт;");
 
+            await AssertThrowsAsync<UnauthorizedAccessException>(
+                async () =>
+                {
+                    await contractService.CompleteAsync(
+                        contract.Id,
+                        freelancer.Id,
+                        cancellationToken);
+                },
+                "исполнитель не может завершить контракт");
+
             var completedContract = await contractService.CompleteAsync(
                 contract.Id,
+                client.Id,
                 cancellationToken);
 
             if (completedContract.Status != ContractStatus.Completed ||
@@ -245,9 +269,21 @@ public static class ApplicationPersistenceSmokeTest
                 ProposedPrice = 450m
             }, cancellationToken);
 
+            await AssertThrowsAsync<UnauthorizedAccessException>(
+                async () =>
+                {
+                    await orderService.RejectProposalAsync(
+                        rejectedOrder.Id,
+                        pendingProposal.Id,
+                        freelancer.Id,
+                        cancellationToken);
+                },
+                "исполнитель не может отклонить отклик");
+
             var rejectedProposal = await orderService.RejectProposalAsync(
                 rejectedOrder.Id,
                 pendingProposal.Id,
+                client.Id,
                 cancellationToken);
 
             if (rejectedProposal.Status != ProposalStatus.Rejected)
@@ -259,6 +295,7 @@ public static class ApplicationPersistenceSmokeTest
             var rejectedAgain = await orderService.RejectProposalAsync(
                 rejectedOrder.Id,
                 pendingProposal.Id,
+                client.Id,
                 cancellationToken);
 
             if (rejectedAgain.Status != ProposalStatus.Rejected)
@@ -385,7 +422,7 @@ public static class ApplicationPersistenceSmokeTest
             await AssertThrowsAsync<KeyNotFoundException>(
                 async () =>
                 {
-                    await contractService.CompleteAsync(int.MaxValue, cancellationToken);
+                    await contractService.CompleteAsync(int.MaxValue, client.Id, cancellationToken);
                 },
                 "завершение отсутствующего контракта");
 

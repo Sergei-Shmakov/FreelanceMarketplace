@@ -13,10 +13,12 @@ public interface IOrderService
     Task<ProposalDto> RejectProposalAsync(
         int orderId,
         int proposalId,
+        int clientId,
         CancellationToken cancellationToken);
     Task<ContractDto> AcceptProposalAsync(
         int orderId,
         int proposalId,
+        int clientId,
         int contractId,
         CancellationToken cancellationToken);
 }

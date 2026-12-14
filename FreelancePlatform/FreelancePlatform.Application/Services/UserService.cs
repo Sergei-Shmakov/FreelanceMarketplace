@@ -33,6 +33,26 @@ public sealed class UserService(
         return user is null ? null : mapper.Map<UserDto>(user);
     }
 
+    public async Task<UserCredentialsDto?> GetCredentialsByEmailAsync(
+        string email,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+
+        var user = await userRepository.GetByEmailAsync(email, cancellationToken);
+
+        if (user is null)
+            return null;
+
+        return new UserCredentialsDto
+        {
+            Id = user.Id,
+            Email = user.Email.Value,
+            PasswordHash = user.PasswordHash.Value,
+            Role = user.Role
+        };
+    }
+
     public async Task<IReadOnlyCollection<UserDto>> GetAllAsync(
         CancellationToken cancellationToken)
     {

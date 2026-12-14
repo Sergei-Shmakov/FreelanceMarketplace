@@ -17,6 +17,7 @@ public static class InfrastructureServiceCollectionExtensions
             options.UseNpgsql(connectionString));
 
         services.AddScoped<IUserRepository, EFUserRepository>();
+        services.AddScoped<IIdGenerator, PostgreSqlIdGenerator>();
         services.AddScoped<IOrderRepository, EFOrderRepository>();
         services.AddScoped<IContractRepository, EFContractRepository>();
 

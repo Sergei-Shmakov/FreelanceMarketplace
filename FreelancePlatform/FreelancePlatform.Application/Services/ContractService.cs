@@ -11,10 +11,14 @@ public sealed class ContractService(
 {
     public async Task<ContractDto> CompleteAsync(
         int contractId,
+        int clientId,
         CancellationToken cancellationToken)
     {
         var contract = await contractRepository.GetByIdAsync(contractId, cancellationToken)
             ?? throw new KeyNotFoundException($"Контракт с ID={contractId} не найден.");
+
+        if (contract.Client.Id != clientId)
+            throw new UnauthorizedAccessException("Завершить контракт может только заказчик этого контракта.");
 
         contract.Complete();
 

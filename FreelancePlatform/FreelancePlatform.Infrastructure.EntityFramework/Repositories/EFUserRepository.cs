@@ -1,5 +1,6 @@
 using FreelancePlatform.Domain.Entities;
 using FreelancePlatform.Domain.Repositories.Abstractions;
+using FreelancePlatform.ValueObjects.Objects;
 using Microsoft.EntityFrameworkCore;
 
 namespace FreelancePlatform.Infrastructure.EntityFramework.Repositories;
@@ -8,6 +9,21 @@ public sealed class EFUserRepository(ApplicationDbContext context)
     : EFRepository<User, int>(context), IUserRepository
 {
     private DbSet<User> Users => Context.Set<User>();
+
+    public Task<User?> GetByEmailAsync(
+        string email,
+        CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(email);
+
+        var normalizedEmail = new Email(email.Trim().ToLowerInvariant());
+
+        // Email хранится через EF ValueConverter, поэтому сравниваем сам Value Object,
+        // а EF Core преобразует правую часть в строковое значение столбца.
+        return Users.FirstOrDefaultAsync(
+            user => user.Email == normalizedEmail,
+            cancellationToken);
+    }
 
     public override Task<User?> GetByIdAsync(
         int id,

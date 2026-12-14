@@ -78,10 +78,14 @@ public sealed class OrderService(
     public async Task<ProposalDto> RejectProposalAsync(
         int orderId,
         int proposalId,
+        int clientId,
         CancellationToken cancellationToken)
     {
         var order = await orderRepository.GetByIdAsync(orderId, cancellationToken)
             ?? throw new KeyNotFoundException($"Заказ с ID={orderId} не найден.");
+
+        if (order.Client.Id != clientId)
+            throw new UnauthorizedAccessException("Отклонять отклики может только заказчик этого заказа.");
 
         var proposal = order.Proposals.FirstOrDefault(item => item.Id == proposalId)
             ?? throw new KeyNotFoundException(
@@ -101,11 +105,15 @@ public sealed class OrderService(
     public async Task<ContractDto> AcceptProposalAsync(
         int orderId,
         int proposalId,
+        int clientId,
         int contractId,
         CancellationToken cancellationToken)
     {
         var order = await orderRepository.GetByIdAsync(orderId, cancellationToken)
             ?? throw new KeyNotFoundException($"Заказ с ID={orderId} не найден.");
+
+        if (order.Client.Id != clientId)
+            throw new UnauthorizedAccessException("Принимать отклики может только заказчик этого заказа.");
 
         var proposal = order.Proposals.FirstOrDefault(item => item.Id == proposalId)
             ?? throw new KeyNotFoundException(
