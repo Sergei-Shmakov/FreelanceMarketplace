@@ -16,7 +16,11 @@ public sealed class ImageUrlValidator : IValidator<string>
         if (value.Length > MAX_LENGTH)
             throw new ValueTooLongException(nameof(ImageUrl), MAX_LENGTH);
 
-        if (!Uri.IsWellFormedUriString(value, UriKind.Absolute))
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp &&
+             uri.Scheme != Uri.UriSchemeHttps))
+        {
             throw new InvalidUrlException();
+        }
     }
 }
