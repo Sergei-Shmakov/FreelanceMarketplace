@@ -10,7 +10,7 @@ public sealed class ReviewCommentValidator : IValidator<string>
 
     public void Validate(string value)
     {
-        if (value is null)
+        if (string.IsNullOrWhiteSpace(value))
             throw new EmptyValueException(nameof(ReviewComment));
 
         if (value.Length > MAX_LENGTH)
