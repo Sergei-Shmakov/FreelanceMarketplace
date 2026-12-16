@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using FreelancePlatform.Domain.Enums;
 
 namespace FreelancePlatform.WebApi.Models;
@@ -45,7 +45,7 @@ public sealed class CreateOrderRequest
     [StringLength(4000, MinimumLength = 1)]
     public string Description { get; set; } = string.Empty;
 
-    [Range(typeof(decimal), "0.01", "9999999999999999.99")]
+    [Range(typeof(decimal), "0.01", "9999999999999999.99", ParseLimitsInInvariantCulture = true)]
     public decimal Budget { get; set; }
 
     [Required]
@@ -59,7 +59,7 @@ public sealed class CreateProposalRequest
     [StringLength(4000, MinimumLength = 1)]
     public string Message { get; set; } = string.Empty;
 
-    [Range(typeof(decimal), "0.01", "9999999999999999.99")]
+    [Range(typeof(decimal), "0.01", "9999999999999999.99", ParseLimitsInInvariantCulture = true)]
     public decimal ProposedPrice { get; set; }
 }
 
