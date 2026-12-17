@@ -25,8 +25,8 @@ public sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
             .IsRequired();
 
         // Внешние ключи задаются как теневые свойства, так как CLR-свойств ContractId и ReviewerId нет.
-        builder.Property<int>("ContractId");
-        builder.Property<int>("ReviewerId");
+        builder.Property<Guid>("ContractId");
+        builder.Property<Guid>("ReviewerId");
 
         // Один участник контракта может оставить только один отзыв по этому контракту.
         builder.HasIndex("ContractId", "ReviewerId")
