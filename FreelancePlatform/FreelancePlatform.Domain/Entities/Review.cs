@@ -36,7 +36,11 @@ public class Review : Entity<Guid>
         Comment = comment ?? throw new ArgumentNullValueException(nameof(comment));
 
         if (contract.Status != ContractStatus.Completed)
-            throw new InvalidReviewException("Оставить отзыв можно только после завершения контракта.");
+            throw new InvalidReviewException(
+                "Оставить отзыв можно только после завершения контракта.",
+                contract.Id,
+                reviewer.Id,
+                targetUser.Id);
 
         var clientReviewsFreelancer = reviewer.Id == contract.Client.Id &&
                                       targetUser.Id == contract.Freelancer.Id;
@@ -44,6 +48,10 @@ public class Review : Entity<Guid>
                                       targetUser.Id == contract.Client.Id;
 
         if (reviewer.Id == targetUser.Id || (!clientReviewsFreelancer && !freelancerReviewsClient))
-            throw new InvalidReviewException("Отзыв могут оставить только участники контракта друг о друге.");
+            throw new InvalidReviewException(
+                "Отзыв могут оставить только участники контракта друг о друге.",
+                contract.Id,
+                reviewer.Id,
+                targetUser.Id);
     }
 }
