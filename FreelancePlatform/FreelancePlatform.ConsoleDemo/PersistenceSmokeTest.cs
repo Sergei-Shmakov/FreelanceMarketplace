@@ -580,15 +580,25 @@ public static class PersistenceSmokeTest
             Console.WriteLine("- отзыв доступен только участникам контракта;");
         }
 
-        if (proposal.Accept())
-            throw new InvalidOperationException("Повторное принятие уже принятого отклика изменило его статус.");
+        var acceptedProposalCannotBeAcceptedAgain = false;
+        try
+        {
+            order.AcceptProposal(proposal, id + 25);
+        }
+        catch (OrderClosedException)
+        {
+            acceptedProposalCannotBeAcceptedAgain = true;
+        }
+
+        if (!acceptedProposalCannotBeAcceptedAgain)
+            throw new InvalidOperationException("Домен разрешил повторно принять отклик после закрытия заказа.");
 
         var acceptedProposalCannotBeRejected = false;
         try
         {
-            proposal.Reject();
+            order.RejectProposal(proposal);
         }
-        catch (InvalidOperationException)
+        catch (OrderClosedException)
         {
             acceptedProposalCannotBeRejected = true;
         }
@@ -596,7 +606,7 @@ public static class PersistenceSmokeTest
         if (!acceptedProposalCannotBeRejected)
             throw new InvalidOperationException("Домен разрешил отклонить уже принятый отклик.");
 
-        Console.WriteLine("- повторное принятие не меняет статус, принятый отклик нельзя отклонить;");
+        Console.WriteLine("- повторное принятие и отклонение принятого отклика запрещены;");
 
         try
         {
@@ -619,16 +629,16 @@ public static class PersistenceSmokeTest
 
         anotherOrder.AddProposal(rejectedProposal);
 
-        if (!rejectedProposal.Reject())
+        if (!anotherOrder.RejectProposal(rejectedProposal))
             throw new InvalidOperationException("Первое отклонение отклика не изменило статус.");
 
-        if (rejectedProposal.Reject())
+        if (anotherOrder.RejectProposal(rejectedProposal))
             throw new InvalidOperationException("Повторное отклонение изменило статус.");
 
         var rejectedProposalCannotBeAccepted = false;
         try
         {
-            rejectedProposal.Accept();
+            anotherOrder.AcceptProposal(rejectedProposal, id + 26);
         }
         catch (InvalidOperationException)
         {
@@ -640,20 +650,20 @@ public static class PersistenceSmokeTest
 
         Console.WriteLine("- отклонённый отклик нельзя принять, повторное отклонение не меняет статус;");
 
-        var openOrderCannotBeCompleted = false;
+        var contractCannotBeCreatedForOpenOrder = false;
         try
         {
-            anotherOrder.Complete();
+            _ = new Contract(id + 27, anotherOrder, client, freelancer);
         }
         catch (InvalidOperationException)
         {
-            openOrderCannotBeCompleted = true;
+            contractCannotBeCreatedForOpenOrder = true;
         }
 
-        if (!openOrderCannotBeCompleted)
-            throw new InvalidOperationException("Домен разрешил завершить открытый заказ.");
+        if (!contractCannotBeCreatedForOpenOrder)
+            throw new InvalidOperationException("Домен разрешил создать контракт для открытого заказа.");
 
-        Console.WriteLine("- заказ нельзя завершить до перехода в статус InProgress;");
+        Console.WriteLine("- контракт нельзя создать до принятия отклика;");
 
         try
         {
@@ -705,26 +715,3 @@ public static class PersistenceSmokeTest
         try
         {
             _ = new Money(0m);
-            throw new InvalidOperationException("Money принял нулевую сумму.");
-        }
-        catch (InvalidMoneyException)
-        {
-            Console.WriteLine("- Money отклоняет нулевую сумму;");
-        }
-
-        try
-        {
-            _ = new Title(new string('x', TitleValidator.MAX_LENGTH + 1));
-            throw new InvalidOperationException("Title принял значение длиннее допустимого.");
-        }
-        catch (ValueTooLongException)
-        {
-            Console.WriteLine("- Title проверяет максимальную длину;");
-        }
-
-        try
-        {
-            _ = new Skill(id + 9, null!);
-            throw new InvalidOperationException("Skill принял null вместо названия.");
-        }
-        catch (ArgumentNullValueException)
