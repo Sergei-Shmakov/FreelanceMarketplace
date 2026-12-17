@@ -31,6 +31,36 @@ public class Contract : Entity<int>
         Client = client ?? throw new ArgumentNullValueException(nameof(client));
         Freelancer = freelancer ?? throw new ArgumentNullValueException(nameof(freelancer));
 
+        if (order.Status != OrderStatus.InProgress)
+        {
+            throw new InvalidOperationException(
+                "Контракт можно создать только для заказа, принятого в работу.");
+        }
+
+        if (client.Id != order.Client.Id)
+        {
+            throw new InvalidOperationException(
+                "Заказчик контракта должен совпадать с заказчиком заказа.");
+        }
+
+        if (freelancer.Role != UserRole.Freelancer)
+        {
+            throw new InvalidUserRoleException(
+                freelancer.Role,
+                UserRole.Freelancer,
+                "создание контракта");
+        }
+
+        var hasAcceptedProposal = order.Proposals.Any(proposal =>
+            proposal.Freelancer.Id == freelancer.Id &&
+            proposal.Status == ProposalStatus.Accepted);
+
+        if (!hasAcceptedProposal)
+        {
+            throw new InvalidOperationException(
+                "Для создания контракта необходимо принять отклик выбранного исполнителя.");
+        }
+
         StartedAt = DateTime.UtcNow;
         Status = ContractStatus.InProgress;
     }
@@ -46,9 +76,10 @@ public class Contract : Entity<int>
                 $"Нельзя завершить отменённый контракт №{Id}.");
         }
 
-        // Сначала проверяем и завершаем заказ, чтобы контракт не получил
-        // статус Completed, если заказ не может быть завершён.
-        if (!Order.Complete())
+        // Заказ меняет состояние только в рамках завершения контракта.
+        // Если заказ уже завершён отдельно или находится в другом статусе,
+        // состояние контракта не изменяется.
+        if (!Order.CompleteFromContract())
         {
             throw new InvalidOperationException(
                 $"Заказ №{Order.Id} уже завершён, хотя контракт №{Id} ещё не завершён.");
