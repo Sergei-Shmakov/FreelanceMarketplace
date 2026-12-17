@@ -20,7 +20,9 @@ public sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
 
-        builder.Property(x => x.Rating).IsRequired();
+        builder.Property(x => x.Rating)
+            .HasConversion(value => value.Value, value => new Rating(value))
+            .IsRequired();
 
         // Внешние ключи задаются как теневые свойства, так как CLR-свойств ContractId и ReviewerId нет.
         builder.Property<int>("ContractId");
