@@ -220,7 +220,7 @@ public static class PersistenceSmokeTest
                 reviewContract,
                 reviewContract.Client,
                 reviewContract.Freelancer,
-                5,
+                new Rating(5),
                 new ReviewComment("Отличная работа."));
 
             var reviewForClient = new Review(
@@ -228,7 +228,7 @@ public static class PersistenceSmokeTest
                 reviewContract,
                 reviewContract.Freelancer,
                 reviewContract.Client,
-                4,
+                new Rating(4),
                 new ReviewComment("Хорошая коммуникация."));
 
             reviewContract.Freelancer.AddReview(reviewForFreelancer);
@@ -281,7 +281,7 @@ public static class PersistenceSmokeTest
                 trackedReviewContract,
                 trackedReviewContract.Client,
                 trackedReviewContract.Freelancer,
-                3,
+                new Rating(3),
                 new ReviewComment("Повторный отзыв для проверки ограничения БД."));
 
             context.Reviews.Add(duplicateReview);
@@ -474,7 +474,7 @@ public static class PersistenceSmokeTest
                 incompleteContract,
                 client,
                 freelancer,
-                5,
+                new Rating(5),
                 new ReviewComment("Слишком ранний отзыв."));
 
             throw new InvalidOperationException(
@@ -500,7 +500,7 @@ public static class PersistenceSmokeTest
             contract,
             client,
             freelancer,
-            5,
+            new Rating(5),
             new ReviewComment("Отличная работа."));
 
         freelancer.AddReview(reviewForFreelancer);
@@ -527,7 +527,7 @@ public static class PersistenceSmokeTest
                 contract,
                 client,
                 freelancer,
-                4,
+                new Rating(4),
                 new ReviewComment("Повторный отзыв.")));
 
             throw new InvalidOperationException(
@@ -545,12 +545,12 @@ public static class PersistenceSmokeTest
                 contract,
                 client,
                 freelancer,
-                0,
+                new Rating(0),
                 new ReviewComment("Некорректная оценка."));
 
             throw new InvalidOperationException("Домен разрешил оценку меньше 1.");
         }
-        catch (InvalidRatingException)
+        catch (InvalidRatingValueException)
         {
             Console.WriteLine("- оценка отзыва должна находиться в диапазоне от 1 до 5;");
         }
@@ -569,7 +569,7 @@ public static class PersistenceSmokeTest
                 contract,
                 outsider,
                 freelancer,
-                5,
+                new Rating(5),
                 new ReviewComment("Чужой отзыв."));
 
             throw new InvalidOperationException(
