@@ -13,8 +13,7 @@ namespace FreelancePlatform.WebApi.Controllers;
 [Authorize]
 public sealed class UsersController(
     IUserService userService,
-    IReviewService reviewService,
-    ) : ControllerBase
+    IReviewService reviewService) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyCollection<UserDto>), StatusCodes.Status200OK)]
