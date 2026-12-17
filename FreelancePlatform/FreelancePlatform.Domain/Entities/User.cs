@@ -5,7 +5,7 @@ using FreelancePlatform.ValueObjects.Objects;
 
 namespace FreelancePlatform.Domain.Entities;
 
-public class User : Entity<int>
+public class User : Entity<Guid>
 {
     private readonly List<Skill> _skills = [];
     private readonly List<PortfolioItem> _portfolio = [];
@@ -25,7 +25,6 @@ public class User : Entity<int>
             ? 0m
             : Math.Round(_reviews.Average(x => (decimal)x.Rating.Value), 2);
 
-    // Используется ORM при загрузке пользователя из базы данных.
     private User() : base()
     {
         Name = null!;
@@ -34,11 +33,10 @@ public class User : Entity<int>
     }
 
     public User(
-        int id,
         UserName name,
         Email email,
         PasswordHash passwordHash,
-        UserRole role) : base(id)
+        UserRole role)
     {
         Name = name ?? throw new ArgumentNullValueException(nameof(name));
         Email = email ?? throw new ArgumentNullValueException(nameof(email));
