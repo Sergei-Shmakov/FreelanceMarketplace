@@ -26,7 +26,6 @@ public static class ApplicationSmokeTest
 
         var client = mapper.Map<User>(new CreateUserDto
         {
-            Id = 101,
             Name = "Тестовый заказчик",
             Email = "app-client@example.test",
             PasswordHash = "test-hash",
@@ -35,24 +34,20 @@ public static class ApplicationSmokeTest
 
         var freelancer = mapper.Map<User>(new CreateUserDto
         {
-            Id = 102,
             Name = "Тестовый исполнитель",
             Email = "app-freelancer@example.test",
             PasswordHash = "test-hash",
             Role = UserRole.Freelancer
         });
 
-        freelancer.AddSkill(new Skill(103, new Title("C#")));
-        freelancer.AddPortfolioItem(new PortfolioItem(
-            104,
-            new Title("Тестовый проект"),
+        freelancer.AddSkill(new Skill(new Title("C#")));
+        freelancer.AddPortfolioItem(new PortfolioItem(new Title("Тестовый проект"),
             new Description("Проект для проверки AutoMapper."),
             new ImageUrl("https://example.test/project.png")));
 
         var order = mapper.Map<Order>(
             new CreateOrderDto
             {
-                Id = 105,
                 ClientId = client.Id,
                 Title = "Проверка Application Layer",
                 Description = "Тестовое описание заказа.",
@@ -64,7 +59,6 @@ public static class ApplicationSmokeTest
         var proposal = mapper.Map<Proposal>(
             new CreateProposalDto
             {
-                Id = 106,
                 OrderId = order.Id,
                 FreelancerId = freelancer.Id,
                 Message = "Готов выполнить работу.",
@@ -78,13 +72,12 @@ public static class ApplicationSmokeTest
 
         order.AddProposal(proposal);
 
-        var contract = order.AcceptProposal(proposal, 107);
+        var contract = order.AcceptProposal(proposal);
         contract.Complete();
 
         var review = mapper.Map<Review>(
             new CreateReviewDto
             {
-                Id = 108,
                 ContractId = contract.Id,
                 ReviewerId = client.Id,
                 TargetUserId = freelancer.Id,
