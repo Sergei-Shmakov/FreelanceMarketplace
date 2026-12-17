@@ -46,7 +46,7 @@ public class Proposal : Entity<int>
         Status = ProposalStatus.Pending;
     }
 
-    public bool Accept()
+    internal bool Accept()
     {
         if (Status == ProposalStatus.Accepted)
             return false;
@@ -64,7 +64,7 @@ public class Proposal : Entity<int>
         return true;
     }
 
-    public bool Reject()
+    internal bool Reject()
     {
         if (Status == ProposalStatus.Rejected)
             return false;
