@@ -65,8 +65,7 @@ public sealed class CreateProposalRequest
 
 public sealed class CreateReviewRequest
 {
-    [Range(1, int.MaxValue)]
-    public int TargetUserId { get; set; }
+    public Guid TargetUserId { get; set; }
 
     [Range(1, 5)]
     public int Rating { get; set; }
