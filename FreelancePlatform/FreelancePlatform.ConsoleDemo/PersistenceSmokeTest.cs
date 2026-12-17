@@ -433,7 +433,23 @@ public static class PersistenceSmokeTest
             Console.WriteLine("- домен проверяет заказ даже при совпадении ID отклика;");
         }
 
-        var incompleteContract = new Contract(id + 12, anotherOrder, client, freelancer);
+        var incompleteOrder = new Order(
+            id + 22,
+            client,
+            new Title("Незавершённый контракт"),
+            new Description("Контракт создан для проверки запрета раннего отзыва."),
+            new Money(150m),
+            new CategoryName("Тестирование"));
+
+        var incompleteProposal = new Proposal(
+            id + 23,
+            incompleteOrder,
+            freelancer,
+            new Description("Отклик для незавершённого контракта."),
+            new Money(140m));
+
+        incompleteOrder.AddProposal(incompleteProposal);
+        var incompleteContract = incompleteOrder.AcceptProposal(incompleteProposal, id + 24);
 
         try
         {
