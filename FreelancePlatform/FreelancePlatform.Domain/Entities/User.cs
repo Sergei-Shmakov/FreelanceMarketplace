@@ -51,6 +51,7 @@ public class User : Entity<int>
         if (skill is null)
             throw new ArgumentNullValueException(nameof(skill));
 
+        EnsureFreelancerRole("добавление навыка");
         _skills.Add(skill);
     }
 
@@ -59,6 +60,7 @@ public class User : Entity<int>
         if (item is null)
             throw new ArgumentNullValueException(nameof(item));
 
+        EnsureFreelancerRole("добавление элемента портфолио");
         _portfolio.Add(item);
     }
 
@@ -84,5 +86,11 @@ public class User : Entity<int>
         }
 
         _reviews.Add(review);
+    }
+
+    private void EnsureFreelancerRole(string operation)
+    {
+        if (Role != UserRole.Freelancer)
+            throw new InvalidUserRoleException(Role, UserRole.Freelancer, operation);
     }
 }
