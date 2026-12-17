@@ -50,7 +50,6 @@ public static class ApplicationPersistenceSmokeTest
 
             var client = await userService.CreateAsync(new CreateUserDto
             {
-                Id = id,
                 Name = "Application заказчик",
                 Email = $"application-client-{id}@example.test",
                 PasswordHash = "application-smoke-hash",
