@@ -95,6 +95,6 @@ public class User : Entity<Guid>
     private void EnsureFreelancerRole(string operation)
     {
         if (Role != UserRole.Freelancer)
-            throw new InvalidUserRoleException(Role, UserRole.Freelancer, operation);
+            throw new InvalidUserRoleException(Id, Role, UserRole.Freelancer, operation);
     }
 }
