@@ -57,10 +57,10 @@ public class Order : Entity<int>
         if (Status != OrderStatus.Open)
             throw new OrderClosedException(Id, Status);
 
-        if (proposal.Order.Id != Id)
+        if (!ReferenceEquals(proposal.Order, this))
         {
             throw new ArgumentException(
-                "Отклик должен относиться к этому заказу.",
+                "Отклик должен быть создан для этого экземпляра заказа.",
                 nameof(proposal));
         }
 
@@ -81,11 +81,11 @@ public class Order : Entity<int>
         if (Status != OrderStatus.Open)
             throw new OrderClosedException(Id, Status);
 
-        if (proposal.Order.Id != Id)
+        if (!ReferenceEquals(proposal.Order, this))
             throw new ProposalNotFoundException(proposal.Id, Id);
 
         var storedProposal = _proposals.FirstOrDefault(
-            existing => existing.Id == proposal.Id && existing.Order.Id == Id);
+            existing => existing.Id == proposal.Id && ReferenceEquals(existing.Order, this));
 
         if (storedProposal is null)
             throw new ProposalNotFoundException(proposal.Id, Id);
