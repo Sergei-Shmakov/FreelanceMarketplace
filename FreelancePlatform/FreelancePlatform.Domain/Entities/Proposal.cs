@@ -46,36 +46,6 @@ public class Proposal : Entity<int>
         Status = ProposalStatus.Pending;
     }
 
-    /// <summary>
-    /// Принятие отклика выполняется через Order.AcceptProposal,
-    /// поскольку оно одновременно создаёт контракт и меняет статус заказа.
-    /// </summary>
-    public bool Accept()
-    {
-        if (Status == ProposalStatus.Accepted)
-            return false;
-
-        throw new InvalidOperationException(
-            "Принимайте отклик через метод AcceptProposal связанного заказа.");
-    }
-
-    /// <summary>
-    /// Отклонение отклика выполняется через связанный заказ.
-    /// </summary>
-    public bool Reject()
-    {
-        if (Status == ProposalStatus.Rejected)
-            return false;
-
-        if (Status == ProposalStatus.Accepted)
-        {
-            throw new InvalidOperationException(
-                $"Нельзя отклонить уже принятый отклик №{Id}.");
-        }
-
-        return Order.RejectProposal(this);
-    }
-
     internal bool AcceptFromOrder()
     {
         if (Status == ProposalStatus.Accepted)
