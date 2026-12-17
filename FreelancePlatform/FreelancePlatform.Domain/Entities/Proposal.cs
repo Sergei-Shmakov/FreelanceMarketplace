@@ -64,6 +64,9 @@ public class Proposal : Entity<int>
     /// </summary>
     public bool Reject()
     {
+        if (Status == ProposalStatus.Rejected)
+            return false;
+
         if (Status == ProposalStatus.Accepted)
         {
             throw new InvalidOperationException(
