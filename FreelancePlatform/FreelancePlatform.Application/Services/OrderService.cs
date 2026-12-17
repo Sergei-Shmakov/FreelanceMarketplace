@@ -91,7 +91,7 @@ public sealed class OrderService(
             ?? throw new KeyNotFoundException(
                 $"Отклик с ID={proposalId} не найден в заказе с ID={orderId}.");
 
-        var statusChanged = proposal.Reject();
+        var statusChanged = order.RejectProposal(proposal);
 
         if (statusChanged &&
             !await orderRepository.UpdateAsync(order, cancellationToken))
