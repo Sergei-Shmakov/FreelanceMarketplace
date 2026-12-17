@@ -28,16 +28,12 @@ try
     // создание пользователей
 
 
-    var client = new User(
-        1,
-        new UserName("Алексей"),
+    var client = new User(new UserName("Алексей"),
         new Email("alex@mail.com"),
         new PasswordHash("client_hash"),
         UserRole.Client);
 
-    var freelancer = new User(
-        2,
-        new UserName("Иван"),
+    var freelancer = new User(new UserName("Иван"),
         new Email("ivan@mail.com"),
         new PasswordHash("free_hash"),
         UserRole.Freelancer);
@@ -48,9 +44,9 @@ try
 
     // добавление навыков исполнителю
 
-    freelancer.AddSkill(new Skill(1, new Title("C#")));
-    freelancer.AddSkill(new Skill(2, new Title(".NET")));
-    freelancer.AddSkill(new Skill(3, new Title("SQL Server")));
+    freelancer.AddSkill(new Skill(new Title("C#")));
+    freelancer.AddSkill(new Skill(new Title(".NET")));
+    freelancer.AddSkill(new Skill(new Title("SQL Server")));
 
     Console.WriteLine("Навыки исполнителя:");
 
@@ -64,16 +60,12 @@ try
 
 
     freelancer.AddPortfolioItem(
-        new PortfolioItem(
-            1,
-            new Title("CRM система"),
+        new PortfolioItem(new Title("CRM система"),
             new Description("Разработка корпоративной CRM"),
             new ImageUrl("https://site.com/crm.jpg")));
 
     freelancer.AddPortfolioItem(
-        new PortfolioItem(
-            2,
-            new Title("Интернет-магазин"),
+        new PortfolioItem(new Title("Интернет-магазин"),
             new Description("Онлайн магазин одежды"),
             new ImageUrl("https://site.com/shop.jpg")));
 
@@ -87,9 +79,7 @@ try
     // создание заказа
 
 
-    var order = new Order(
-        1,
-        client,
+    var order = new Order(client,
         new Title("Разработка сайта"),
         new Description("Нужен сайт компании с админ-панелью"),
         new Money(1500m),
@@ -104,9 +94,7 @@ try
     // отклик на заказ
 
 
-    var proposal = new Proposal(
-        1,
-        order,
+    var proposal = new Proposal(order,
         freelancer,
         new Description("Готов выполнить за 10 дней."),
         new Money(1400m));
@@ -119,7 +107,7 @@ try
 
     // заказчик принимает отклик
 
-    var contract = order.AcceptProposal(proposal, 1);
+    var contract = order.AcceptProposal(proposal);
 
     Console.WriteLine("Отклик принят.");
     Console.WriteLine($"Создан контракт #{contract.Id}");
@@ -134,9 +122,7 @@ try
 
     // отзывы
 
-    var reviewForFreelancer = new Review(
-        1,
-        contract,
+    var reviewForFreelancer = new Review(contract,
         client,
         freelancer,
         new Rating(5),
@@ -144,9 +130,7 @@ try
 
     freelancer.AddReview(reviewForFreelancer);
 
-    var reviewForClient = new Review(
-        2,
-        contract,
+    var reviewForClient = new Review(contract,
         freelancer,
         client,
         new Rating(5),
