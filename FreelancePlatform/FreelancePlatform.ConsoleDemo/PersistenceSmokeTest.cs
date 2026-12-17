@@ -690,6 +690,16 @@ public static class PersistenceSmokeTest
 
         Console.WriteLine("- Value Objects сравниваются по значению;");
 
+        if (new Rating(4) != new Rating(4) ||
+            new Rating(1).Value != RatingValidator.MIN_VALUE ||
+            new Rating(5).Value != RatingValidator.MAX_VALUE)
+        {
+            throw new InvalidOperationException(
+                "Rating некорректно сравнивается по значению или нарушает границы диапазона.");
+        }
+
+        Console.WriteLine("- Rating сравнивается по значению и принимает границы от 1 до 5;");
+
         try
         {
             _ = new ImageUrl("not-a-valid-absolute-url");
