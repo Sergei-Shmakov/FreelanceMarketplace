@@ -96,16 +96,25 @@ public class Order : Entity<int>
                 $"Отклик №{storedProposal.Id} уже был принят.");
         }
 
+        // После выбора исполнителя остальные ожидающие отклики
+        // больше не могут оставаться активными.
+        foreach (var otherProposal in _proposals.Where(
+                     existing => existing.Id != storedProposal.Id &&
+                                 existing.Status == ProposalStatus.Pending))
+        {
+            otherProposal.Reject();
+        }
+
         Status = OrderStatus.InProgress;
 
         return new Contract(contractId, this, Client, storedProposal.Freelancer);
     }
 
     /// <summary>
-    /// Завершает заказ, если по нему выполняется контракт.
+    /// Завершает заказ из операции завершения связанного контракта.
     /// Возвращает false, если заказ уже завершён.
     /// </summary>
-    public bool Complete()
+    internal bool CompleteFromContract()
     {
         if (Status == OrderStatus.Completed)
             return false;
