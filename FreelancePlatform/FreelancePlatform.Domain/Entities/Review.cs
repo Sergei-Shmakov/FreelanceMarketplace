@@ -10,7 +10,7 @@ public class Review : Entity<int>
     public Contract Contract { get; private set; }
     public User Reviewer { get; private set; }
     public User TargetUser { get; private set; }
-    public int Rating { get; private set; }
+    public Rating Rating { get; private set; }
     public ReviewComment Comment { get; private set; }
 
     // Используется ORM при загрузке отзыва из базы данных.
@@ -19,6 +19,7 @@ public class Review : Entity<int>
         Contract = null!;
         Reviewer = null!;
         TargetUser = null!;
+        Rating = null!;
         Comment = null!;
     }
 
@@ -27,15 +28,13 @@ public class Review : Entity<int>
         Contract contract,
         User reviewer,
         User targetUser,
-        int rating,
+        Rating rating,
         ReviewComment comment) : base(id)
     {
-        if (rating is < 1 or > 5)
-            throw new InvalidRatingException(rating);
-
         Contract = contract ?? throw new ArgumentNullValueException(nameof(contract));
         Reviewer = reviewer ?? throw new ArgumentNullValueException(nameof(reviewer));
         TargetUser = targetUser ?? throw new ArgumentNullValueException(nameof(targetUser));
+        Rating = rating ?? throw new ArgumentNullValueException(nameof(rating));
         Comment = comment ?? throw new ArgumentNullValueException(nameof(comment));
 
         if (contract.Status != ContractStatus.Completed)
@@ -58,7 +57,5 @@ public class Review : Entity<int>
             throw new InvalidReviewException(
                 "Отзыв могут оставить только участники контракта друг о друге.");
         }
-
-        Rating = rating;
     }
 }
