@@ -23,7 +23,7 @@ public class User : Entity<int>
     public decimal Rating =>
         _reviews.Count == 0
             ? 0m
-            : Math.Round(_reviews.Average(x => (decimal)x.Rating), 2);
+            : Math.Round(_reviews.Average(x => (decimal)x.Rating.Value), 2);
 
     // Используется ORM при загрузке пользователя из базы данных.
     private User() : base()
