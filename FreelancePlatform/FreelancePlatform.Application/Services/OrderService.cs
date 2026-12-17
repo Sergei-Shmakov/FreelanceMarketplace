@@ -103,10 +103,9 @@ public sealed class OrderService(
     }
 
     public async Task<ContractDto> AcceptProposalAsync(
-        int orderId,
-        int proposalId,
-        int clientId,
-        int contractId,
+        Guid orderId,
+        Guid proposalId,
+        Guid clientId,
         CancellationToken cancellationToken)
     {
         var order = await orderRepository.GetByIdAsync(orderId, cancellationToken)
