@@ -37,7 +37,7 @@ public class Order : Entity<Guid>
         Client = client ?? throw new ArgumentNullValueException(nameof(client));
 
         if (Client.Role != UserRole.Client)
-            throw new InvalidUserRoleException(Client.Role, UserRole.Client, "создание заказа");
+            throw new InvalidUserRoleException(Client.Id, Client.Role, UserRole.Client, "создание заказа");
 
         Title = title ?? throw new ArgumentNullValueException(nameof(title));
         Description = description ?? throw new ArgumentNullValueException(nameof(description));
