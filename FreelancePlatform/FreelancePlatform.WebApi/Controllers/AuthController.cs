@@ -1,7 +1,6 @@
 using FreelancePlatform.Application.DTOs.Users;
 using FreelancePlatform.Application.Interfaces;
 using FreelancePlatform.Domain.Enums;
-using FreelancePlatform.Domain.Repositories.Abstractions;
 using FreelancePlatform.WebApi.Models;
 using FreelancePlatform.WebApi.Security;
 using Microsoft.AspNetCore.Authorization;
@@ -14,7 +13,6 @@ namespace FreelancePlatform.WebApi.Controllers;
 [AllowAnonymous]
 public sealed class AuthController(
     IUserService userService,
-    IIdGenerator idGenerator,
     IPasswordHashService passwordHashService,
     JwtTokenGenerator tokenGenerator) : ControllerBase
 {
@@ -36,7 +34,6 @@ public sealed class AuthController(
         if (existingUser is not null)
             return Conflict(new { message = "Пользователь с таким Email уже существует." });
 
-        var id = await idGenerator.NextIdAsync(cancellationToken);
         var passwordHash = passwordHashService.Hash(request.Password);
 
         var user = await userService.CreateAsync(new CreateUserDto
