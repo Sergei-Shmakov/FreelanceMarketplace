@@ -7,12 +7,23 @@ namespace FreelancePlatform.Domain.Exceptions;
 /// Возникает, когда пользователь пытается выполнить операцию,
 /// не соответствующую его доменной роли.
 /// </summary>
-public sealed class InvalidUserRoleException(
-    UserRole actualRole,
-    UserRole requiredRole,
-    string operation)
-    : DomainException(
-        $"Для операции «{operation}» требуется роль «{requiredRole}». " +
-        $"Фактическая роль пользователя: «{actualRole}».")
+public sealed class InvalidUserRoleException : DomainException
 {
+    public UserRole ActualRole { get; }
+    public UserRole RequiredRole { get; }
+    public string Operation { get; }
+
+    public InvalidUserRoleException(
+        UserRole actualRole,
+        UserRole requiredRole,
+        string operation)
+        : base(
+            $"Для операции «{operation}» требуется роль «{requiredRole}». " +
+            $"Фактическая роль пользователя: «{actualRole}».")
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(operation);
+        ActualRole = actualRole;
+        RequiredRole = requiredRole;
+        Operation = operation;
+    }
 }
