@@ -5,11 +5,8 @@ namespace FreelancePlatform.Domain.Exceptions;
 
 public class OrderClosedException : DomainException
 {
-    public OrderClosedException(int orderId, OrderStatus status)
-        : base(
-            $"Невозможно отправить отклик на заказ №{orderId}. " +
-            $"Текущий статус заказа: '{status}'. " +
-            "Отклики принимаются только для открытых заказов.")
+    public OrderClosedException(Guid orderId, OrderStatus status)
+        : base($"Невозможно отправить отклик на заказ №{orderId}. Текущий статус заказа: '{status}'. Отклики принимаются только для открытых заказов.")
     {
     }
 }
