@@ -35,12 +35,15 @@ public class Contract : Entity<Guid>
         if (freelancer.Role != UserRole.Freelancer)
             throw new InvalidUserRoleException(freelancer.Id, freelancer.Role, UserRole.Freelancer, "создание контракта");
 
-        var hasAcceptedProposal = order.Proposals.Any(proposal =>
+        var hasAcceptedProposalForFreelancer = order.Proposals.Any(proposal =>
             proposal.Freelancer.Id == freelancer.Id &&
             proposal.Status == ProposalStatus.Accepted);
 
-        if (!hasAcceptedProposal)
-            throw new InvalidOperationException("Для создания контракта необходимо принять отклик выбранного исполнителя.");
+        if (!hasAcceptedProposalForFreelancer)
+        {
+            throw new InvalidOperationException(
+                "Для создания контракта необходимо принять отклик именно выбранного исполнителя.");
+        }
 
         StartedAt = DateTime.UtcNow;
         Status = ContractStatus.InProgress;
