@@ -66,6 +66,32 @@ public static class ApplicationPersistenceSmokeTest
 
             Console.WriteLine("- UserService создаёт пользователей через репозитории;");
 
+            await AssertThrowsAsync<InvalidUserRoleException>(
+                async () =>
+                {
+                    await userService.AddSkillAsync(new AddSkillDto
+                    {
+                        UserId = client.Id,
+                        Name = "Недопустимый навык заказчика"
+                    }, cancellationToken);
+                },
+                "заказчик не может добавлять навыки");
+
+            await AssertThrowsAsync<InvalidUserRoleException>(
+                async () =>
+                {
+                    await userService.AddPortfolioItemAsync(new AddPortfolioItemDto
+                    {
+                        UserId = client.Id,
+                        Title = "Недопустимое портфолио заказчика",
+                        Description = "Проверка ограничения роли.",
+                        ImageUrl = "https://example.test/client-portfolio.png"
+                    }, cancellationToken);
+                },
+                "заказчик не может добавлять элементы портфолио");
+
+            Console.WriteLine("- UserService запрещает заказчику добавлять навыки и портфолио;");
+
             if (await userService.GetByIdAsync(Guid.NewGuid(), cancellationToken) is not null)
             {
                 throw new InvalidOperationException(
