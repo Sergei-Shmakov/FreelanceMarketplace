@@ -377,6 +377,22 @@ public static class PersistenceSmokeTest
 
         order.AddProposal(proposal);
 
+        var secondFreelancer = new User(
+            id + 19,
+            new UserName("Второй исполнитель"),
+            new Email($"second-freelancer-{id}@example.test"),
+            new PasswordHash("domain-test-hash"),
+            UserRole.Freelancer);
+
+        var secondProposal = new Proposal(
+            id + 20,
+            order,
+            secondFreelancer,
+            new Description("Второй отклик."),
+            new Money(95m));
+
+        order.AddProposal(secondProposal);
+
         try
         {
             order.AddProposal(new Proposal(
@@ -470,6 +486,13 @@ public static class PersistenceSmokeTest
         }
 
         var contract = order.AcceptProposal(proposal, id + 7);
+
+        if (secondProposal.Status != ProposalStatus.Rejected)
+        {
+            throw new InvalidOperationException(
+                "После принятия одного отклика остальные ожидающие отклики должны быть отклонены.");
+        }
+
         contract.Complete();
 
         var reviewForFreelancer = new Review(
@@ -705,18 +728,3 @@ public static class PersistenceSmokeTest
             throw new InvalidOperationException("Skill принял null вместо названия.");
         }
         catch (ArgumentNullValueException)
-        {
-            Console.WriteLine("- доменная сущность отклоняет null в обязательном аргументе;");
-        }
-
-        try
-        {
-            client.AddSkill(null!);
-            throw new InvalidOperationException("Коллекция пользователя приняла null.");
-        }
-        catch (ArgumentNullValueException)
-        {
-            Console.WriteLine("- методы коллекций пользователя отклоняют null;");
-        }
-    }
-}
