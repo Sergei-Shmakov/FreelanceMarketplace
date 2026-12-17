@@ -623,7 +623,7 @@ public static class PersistenceSmokeTest
         var contractCannotBeCreatedForOpenOrder = false;
         try
         {
-            _ = new Contract(Guid.NewGuid(), anotherOrder, client, freelancer);
+            _ = new Contract(anotherOrder, client, freelancer);
         }
         catch (InvalidOperationException)
         {
