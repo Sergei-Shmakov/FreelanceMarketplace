@@ -1,7 +1,6 @@
 using FreelancePlatform.Application.DTOs.Orders;
 using FreelancePlatform.Application.Interfaces;
 using FreelancePlatform.Domain.Enums;
-using FreelancePlatform.Domain.Repositories.Abstractions;
 using FreelancePlatform.WebApi.Extensions;
 using FreelancePlatform.WebApi.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -13,7 +12,7 @@ namespace FreelancePlatform.WebApi.Controllers;
 [Route("api/orders")]
 public sealed class OrdersController(
     IOrderService orderService,
-    IIdGenerator idGenerator) : ControllerBase
+    ) : ControllerBase
 {
     [HttpGet]
     [AllowAnonymous]
@@ -24,12 +23,12 @@ public sealed class OrdersController(
         return Ok(await orderService.GetAllAsync(cancellationToken));
     }
 
-    [HttpGet("{id:int}")]
+    [HttpGet("{id:guid}")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OrderDto>> GetById(
-        int id,
+        Guid id,
         CancellationToken cancellationToken)
     {
         var order = await orderService.GetByIdAsync(id, cancellationToken);
@@ -45,7 +44,6 @@ public sealed class OrdersController(
     {
         var order = await orderService.CreateAsync(new CreateOrderDto
         {
-            Id = await idGenerator.NextIdAsync(cancellationToken),
             ClientId = User.GetUserId(),
             Title = request.Title,
             Description = request.Description,
