@@ -119,7 +119,7 @@ public sealed class FreelancePlatformMappingProfile : Profile
                     ?? throw new InvalidOperationException("Для создания отзыва не передан автор."),
                 context.Items["TargetUser"] as User
                     ?? throw new InvalidOperationException("Для создания отзыва не передан получатель."),
-                source.Rating,
+                new Rating(source.Rating),
                 new ReviewComment(source.Comment)))
             .ForAllMembers(options => options.Ignore());
 
@@ -130,6 +130,8 @@ public sealed class FreelancePlatformMappingProfile : Profile
                 options => options.MapFrom(source => source.Reviewer.Id))
             .ForMember(destination => destination.TargetUserId,
                 options => options.MapFrom(source => source.TargetUser.Id))
+            .ForMember(destination => destination.Rating,
+                options => options.MapFrom(source => source.Rating.Value))
             .ForMember(destination => destination.Comment,
                 options => options.MapFrom(source => source.Comment.Value));
     }
