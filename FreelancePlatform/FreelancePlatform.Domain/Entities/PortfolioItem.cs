@@ -4,13 +4,12 @@ using FreelancePlatform.ValueObjects.Objects;
 
 namespace FreelancePlatform.Domain.Entities;
 
-public class PortfolioItem : Entity<int>
+public class PortfolioItem : Entity<Guid>
 {
     public Title Title { get; private set; }
     public Description Description { get; private set; }
     public ImageUrl ImageUrl { get; private set; }
 
-    // Используется ORM при загрузке элемента портфолио из базы данных.
     private PortfolioItem() : base()
     {
         Title = null!;
@@ -18,11 +17,7 @@ public class PortfolioItem : Entity<int>
         ImageUrl = null!;
     }
 
-    public PortfolioItem(
-        int id,
-        Title title,
-        Description description,
-        ImageUrl imageUrl) : base(id)
+    public PortfolioItem(Title title, Description description, ImageUrl imageUrl)
     {
         Title = title ?? throw new ArgumentNullValueException(nameof(title));
         Description = description ?? throw new ArgumentNullValueException(nameof(description));
