@@ -33,7 +33,7 @@ public class Contract : Entity<Guid>
             throw new InvalidOperationException("Заказчик контракта должен совпадать с заказчиком заказа.");
 
         if (freelancer.Role != UserRole.Freelancer)
-            throw new InvalidUserRoleException(freelancer.Role, UserRole.Freelancer, "создание контракта");
+            throw new InvalidUserRoleException(freelancer.Id, freelancer.Role, UserRole.Freelancer, "создание контракта");
 
         var hasAcceptedProposal = order.Proposals.Any(proposal =>
             proposal.Freelancer.Id == freelancer.Id &&
