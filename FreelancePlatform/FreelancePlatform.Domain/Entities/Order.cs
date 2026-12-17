@@ -90,7 +90,7 @@ public class Order : Entity<int>
         if (storedProposal is null)
             throw new ProposalNotFoundException(proposal.Id, Id);
 
-        return storedProposal.Reject();
+        return storedProposal.RejectFromOrder();
     }
 
     public Contract AcceptProposal(Proposal proposal, int contractId)
@@ -110,7 +110,7 @@ public class Order : Entity<int>
         if (storedProposal is null)
             throw new ProposalNotFoundException(proposal.Id, Id);
 
-        if (!storedProposal.Accept())
+        if (!storedProposal.AcceptFromOrder())
         {
             throw new InvalidOperationException(
                 $"Отклик №{storedProposal.Id} уже был принят.");
@@ -128,6 +128,17 @@ public class Order : Entity<int>
         Status = OrderStatus.InProgress;
 
         return new Contract(contractId, this, Client, storedProposal.Freelancer);
+    }
+
+    /// <summary>
+    /// Заказ нельзя завершить напрямую. Завершение выполняется контрактом,
+    /// чтобы статусы заказа и контракта всегда оставались согласованными.
+    /// </summary>
+    [Obsolete("Завершайте заказ через Contract.Complete().")]
+    public bool Complete()
+    {
+        throw new InvalidOperationException(
+            "Заказ нельзя завершить напрямую. Используйте Contract.Complete().");
     }
 
     /// <summary>
