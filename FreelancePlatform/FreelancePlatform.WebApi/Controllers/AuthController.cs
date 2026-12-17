@@ -38,7 +38,6 @@ public sealed class AuthController(
 
         var user = await userService.CreateAsync(new CreateUserDto
         {
-            Id = id,
             Name = request.Name,
             Email = normalizedEmail,
             PasswordHash = passwordHash,
