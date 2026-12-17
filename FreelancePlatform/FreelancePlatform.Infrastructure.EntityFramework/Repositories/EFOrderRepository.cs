@@ -5,13 +5,11 @@ using Microsoft.EntityFrameworkCore;
 namespace FreelancePlatform.Infrastructure.EntityFramework.Repositories;
 
 public sealed class EFOrderRepository(ApplicationDbContext context)
-    : EFRepository<Order, int>(context), IOrderRepository
+    : EFRepository<Order, Guid>(context), IOrderRepository
 {
     private DbSet<Order> Orders => Context.Set<Order>();
 
-    public override Task<Order?> GetByIdAsync(
-        int id,
-        CancellationToken cancellationToken)
+    public override Task<Order?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         return Orders
             .Include(order => order.Client)
@@ -33,12 +31,9 @@ public sealed class EFOrderRepository(ApplicationDbContext context)
         return await query.ToListAsync(cancellationToken);
     }
 
-    public override async Task<Order?> AddAsync(
-        Order order,
-        CancellationToken cancellationToken)
+    public override async Task<Order?> AddAsync(Order order, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(order);
-
         AttachExistingUser(order.Client);
 
         foreach (var proposal in order.Proposals)
@@ -47,27 +42,19 @@ public sealed class EFOrderRepository(ApplicationDbContext context)
         return await base.AddAsync(order, cancellationToken);
     }
 
-    public override async Task<bool> UpdateAsync(
-        Order order,
-        CancellationToken cancellationToken)
+    public override async Task<bool> UpdateAsync(Order order, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(order);
 
         if (Context.Entry(order).State == EntityState.Detached)
-        {
-            throw new InvalidOperationException(
-                "Нельзя обновить заказ, который не отслеживается текущим DbContext. " +
-                "Сначала получите заказ через GetByIdAsync этого репозитория, " +
-                "измените его и вызовите UpdateAsync.");
-        }
+            throw new InvalidOperationException("Нельзя обновить заказ, который не отслеживается текущим DbContext.");
 
         return await Context.SaveChangesAsync(cancellationToken) > 0;
     }
 
     private void AttachExistingUser(User user)
     {
-        var trackedUser = Context.Set<User>().Local
-            .FirstOrDefault(existingUser => existingUser.Id == user.Id);
+        var trackedUser = Context.Set<User>().Local.FirstOrDefault(existing => existing.Id == user.Id);
 
         if (trackedUser is null)
         {
@@ -76,10 +63,6 @@ public sealed class EFOrderRepository(ApplicationDbContext context)
         }
 
         if (!ReferenceEquals(trackedUser, user))
-        {
-            throw new InvalidOperationException(
-                $"Пользователь с Id={user.Id} уже отслеживается другим экземпляром. " +
-                "Используйте загруженный из этого DbContext экземпляр пользователя.");
-        }
+            throw new InvalidOperationException($"Пользователь с Id={user.Id} уже отслеживается другим экземпляром.");
     }
 }
