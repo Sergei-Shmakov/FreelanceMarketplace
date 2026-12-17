@@ -63,7 +63,15 @@ public class Proposal : Entity<int>
     /// Отклонение отклика выполняется через связанный заказ.
     /// </summary>
     public bool Reject()
-        => Order.RejectProposal(this);
+    {
+        if (Status == ProposalStatus.Accepted)
+        {
+            throw new InvalidOperationException(
+                $"Нельзя отклонить уже принятый отклик №{Id}.");
+        }
+
+        return Order.RejectProposal(this);
+    }
 
     internal bool AcceptFromOrder()
     {
