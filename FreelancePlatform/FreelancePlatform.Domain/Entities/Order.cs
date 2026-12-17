@@ -122,7 +122,7 @@ public class Order : Entity<int>
                      existing => existing.Id != storedProposal.Id &&
                                  existing.Status == ProposalStatus.Pending))
         {
-            otherProposal.Reject();
+            otherProposal.RejectFromOrder();
         }
 
         Status = OrderStatus.InProgress;
