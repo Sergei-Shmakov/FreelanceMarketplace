@@ -73,6 +73,26 @@ public class Order : Entity<int>
         _proposals.Add(proposal);
     }
 
+    public bool RejectProposal(Proposal proposal)
+    {
+        if (proposal is null)
+            throw new ArgumentNullValueException(nameof(proposal));
+
+        if (Status != OrderStatus.Open)
+            throw new OrderClosedException(Id, Status);
+
+        if (proposal.Order.Id != Id)
+            throw new ProposalNotFoundException(proposal.Id, Id);
+
+        var storedProposal = _proposals.FirstOrDefault(
+            existing => existing.Id == proposal.Id && existing.Order.Id == Id);
+
+        if (storedProposal is null)
+            throw new ProposalNotFoundException(proposal.Id, Id);
+
+        return storedProposal.Reject();
+    }
+
     public Contract AcceptProposal(Proposal proposal, int contractId)
     {
         if (proposal is null)
