@@ -139,7 +139,7 @@ try
         contract,
         client,
         freelancer,
-        5,
+        new Rating(5),
         new ReviewComment("Отличная работа, все вовремя."));
 
     freelancer.AddReview(reviewForFreelancer);
@@ -149,7 +149,7 @@ try
         contract,
         freelancer,
         client,
-        5,
+        new Rating(5),
         new ReviewComment("Четкое ТЗ и быстрая оплата."));
 
     client.AddReview(reviewForClient);
