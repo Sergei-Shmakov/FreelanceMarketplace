@@ -5,7 +5,7 @@ using FreelancePlatform.ValueObjects.Objects;
 
 namespace FreelancePlatform.Domain.Entities;
 
-public class Proposal : Entity<int>
+public class Proposal : Entity<Guid>
 {
     public Order Order { get; private set; }
     public User Freelancer { get; private set; }
@@ -13,7 +13,6 @@ public class Proposal : Entity<int>
     public Money ProposedPrice { get; private set; }
     public ProposalStatus Status { get; private set; }
 
-    // Используется ORM при загрузке отклика из базы данных.
     private Proposal() : base()
     {
         Order = null!;
@@ -23,26 +22,19 @@ public class Proposal : Entity<int>
     }
 
     public Proposal(
-        int id,
         Order order,
         User freelancer,
         Description message,
-        Money proposedPrice) : base(id)
+        Money proposedPrice)
     {
         Order = order ?? throw new ArgumentNullValueException(nameof(order));
         Freelancer = freelancer ?? throw new ArgumentNullValueException(nameof(freelancer));
 
         if (Freelancer.Role != UserRole.Freelancer)
-        {
-            throw new InvalidUserRoleException(
-                Freelancer.Role,
-                UserRole.Freelancer,
-                "отправка отклика");
-        }
+            throw new InvalidUserRoleException(Freelancer.Role, UserRole.Freelancer, "отправка отклика");
 
         Message = message ?? throw new ArgumentNullValueException(nameof(message));
         ProposedPrice = proposedPrice ?? throw new ArgumentNullValueException(nameof(proposedPrice));
-
         Status = ProposalStatus.Pending;
     }
 
@@ -52,10 +44,7 @@ public class Proposal : Entity<int>
             return false;
 
         if (Status != ProposalStatus.Pending)
-        {
-            throw new InvalidOperationException(
-                $"Нельзя принять отклик №{Id} со статусом '{Status}'.");
-        }
+            throw new InvalidOperationException($"Нельзя принять отклик №{Id} со статусом '{Status}'.");
 
         if (Order.Status != OrderStatus.Open)
             throw new OrderClosedException(Order.Id, Order.Status);
@@ -70,10 +59,7 @@ public class Proposal : Entity<int>
             return false;
 
         if (Status != ProposalStatus.Pending)
-        {
-            throw new InvalidOperationException(
-                $"Нельзя отклонить отклик №{Id} со статусом '{Status}'.");
-        }
+            throw new InvalidOperationException($"Нельзя отклонить отклик №{Id} со статусом '{Status}'.");
 
         Status = ProposalStatus.Rejected;
         return true;
