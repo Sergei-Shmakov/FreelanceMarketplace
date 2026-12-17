@@ -5,7 +5,7 @@ using FreelancePlatform.ValueObjects.Objects;
 
 namespace FreelancePlatform.Domain.Entities;
 
-public class Order : Entity<int>
+public class Order : Entity<Guid>
 {
     private readonly List<Proposal> _proposals = [];
 
@@ -18,7 +18,6 @@ public class Order : Entity<int>
 
     public IReadOnlyCollection<Proposal> Proposals => _proposals.AsReadOnly();
 
-    // Используется ORM при загрузке заказа из базы данных.
     private Order() : base()
     {
         Client = null!;
@@ -29,12 +28,11 @@ public class Order : Entity<int>
     }
 
     public Order(
-        int id,
         User client,
         Title title,
         Description description,
         Money budget,
-        CategoryName category) : base(id)
+        CategoryName category)
     {
         Client = client ?? throw new ArgumentNullValueException(nameof(client));
 
@@ -64,11 +62,8 @@ public class Order : Entity<int>
                 nameof(proposal));
         }
 
-        if (_proposals.Any(existing =>
-                existing.Freelancer.Id == proposal.Freelancer.Id))
-        {
+        if (_proposals.Any(existing => existing.Freelancer.Id == proposal.Freelancer.Id))
             throw new DuplicateProposalException(Id, proposal.Freelancer.Id);
-        }
 
         _proposals.Add(proposal);
     }
@@ -93,7 +88,7 @@ public class Order : Entity<int>
         return storedProposal.RejectFromOrder();
     }
 
-    public Contract AcceptProposal(Proposal proposal, int contractId)
+    public Contract AcceptProposal(Proposal proposal)
     {
         if (proposal is null)
             throw new ArgumentNullValueException(nameof(proposal));
@@ -111,13 +106,8 @@ public class Order : Entity<int>
             throw new ProposalNotFoundException(proposal.Id, Id);
 
         if (!storedProposal.AcceptFromOrder())
-        {
-            throw new InvalidOperationException(
-                $"Отклик №{storedProposal.Id} уже был принят.");
-        }
+            throw new InvalidOperationException($"Отклик №{storedProposal.Id} уже был принят.");
 
-        // После выбора исполнителя остальные ожидающие отклики
-        // больше не могут оставаться активными.
         foreach (var otherProposal in _proposals.Where(
                      existing => existing.Id != storedProposal.Id &&
                                  existing.Status == ProposalStatus.Pending))
@@ -126,14 +116,9 @@ public class Order : Entity<int>
         }
 
         Status = OrderStatus.InProgress;
-
-        return new Contract(contractId, this, Client, storedProposal.Freelancer);
+        return new Contract(this, Client, storedProposal.Freelancer);
     }
 
-    /// <summary>
-    /// Завершает заказ из операции завершения связанного контракта.
-    /// Возвращает false, если заказ уже завершён.
-    /// </summary>
     internal bool CompleteFromContract()
     {
         if (Status == OrderStatus.Completed)
