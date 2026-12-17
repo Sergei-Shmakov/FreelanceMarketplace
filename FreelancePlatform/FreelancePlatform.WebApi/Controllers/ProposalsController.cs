@@ -12,8 +12,7 @@ namespace FreelancePlatform.WebApi.Controllers;
 [Route("api/orders/{orderId:guid}/proposals")]
 [Authorize]
 public sealed class ProposalsController(
-    IOrderService orderService,
-    ) : ControllerBase
+    IOrderService orderService) : ControllerBase
 {
     [HttpPost]
     [Authorize(Roles = nameof(UserRole.Freelancer))]
