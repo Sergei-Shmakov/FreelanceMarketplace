@@ -411,7 +411,6 @@ public static class PersistenceSmokeTest
         }
 
         var foreignProposalWithSameId = new Proposal(
-            proposal.Id,
             anotherOrder,
             freelancer,
             new Description("Отклик с совпадающим идентификатором из другого заказа."),
@@ -739,7 +738,7 @@ public static class PersistenceSmokeTest
 
         try
         {
-            _ = new Skill(Guid.NewGuid(), null!);
+            _ = new Skill(null!);
             throw new InvalidOperationException("Skill принял null вместо названия.");
         }
         catch (ArgumentNullValueException)
