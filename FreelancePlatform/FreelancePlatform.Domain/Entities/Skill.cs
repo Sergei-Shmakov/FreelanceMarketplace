@@ -4,17 +4,16 @@ using FreelancePlatform.ValueObjects.Objects;
 
 namespace FreelancePlatform.Domain.Entities;
 
-public class Skill : Entity<int>
+public class Skill : Entity<Guid>
 {
     public Title Name { get; private set; }
 
-    // Используется ORM при загрузке навыка из базы данных.
     private Skill() : base()
     {
         Name = null!;
     }
 
-    public Skill(int id, Title name) : base(id)
+    public Skill(Title name)
     {
         Name = name ?? throw new ArgumentNullValueException(nameof(name));
     }
