@@ -64,7 +64,7 @@ public sealed class ReviewService(
     }
 
     public async Task<IReadOnlyCollection<ReviewDto>> GetForUserAsync(
-        int userId,
+        Guid userId,
         CancellationToken cancellationToken)
     {
         var user = await userRepository.GetByIdAsync(userId, cancellationToken)
