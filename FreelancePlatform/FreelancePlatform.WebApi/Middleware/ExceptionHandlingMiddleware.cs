@@ -1,4 +1,5 @@
 using FreelancePlatform.Domain.Base;
+using FreelancePlatform.Domain.Exceptions;
 using FreelancePlatform.ValueObjects.Exceptions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +16,11 @@ public sealed class ExceptionHandlingMiddleware(
         try
         {
             await next(context);
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+            // Клиент сам прервал запрос. Это не ошибка сервера и не повод формировать HTTP 500.
+            return;
         }
         catch (Exception exception)
         {
@@ -47,6 +53,8 @@ public sealed class ExceptionHandlingMiddleware(
                 Instance = context.Request.Path
             };
 
+            details.Extensions["traceId"] = context.TraceIdentifier;
+
             context.Response.Clear();
             context.Response.StatusCode = statusCode;
             context.Response.ContentType = "application/problem+json";
@@ -56,7 +64,7 @@ public sealed class ExceptionHandlingMiddleware(
 
     private static int GetStatusCode(Exception exception)
     {
-        if (exception is UnauthorizedAccessException)
+        if (exception is UnauthorizedAccessException or InvalidUserRoleException)
             return StatusCodes.Status403Forbidden;
 
         if (exception is KeyNotFoundException)
