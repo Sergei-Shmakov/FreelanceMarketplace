@@ -469,6 +469,24 @@ public static class PersistenceSmokeTest
                 "После принятия одного отклика остальные ожидающие отклики должны быть отклонены.");
         }
 
+        var contractCannotUseDifferentFreelancer = false;
+        try
+        {
+            _ = new Contract(order, client, secondFreelancer);
+        }
+        catch (InvalidOperationException)
+        {
+            contractCannotUseDifferentFreelancer = true;
+        }
+
+        if (!contractCannotUseDifferentFreelancer)
+        {
+            throw new InvalidOperationException(
+                "Домен разрешил создать контракт с исполнителем, чей отклик не был принят.");
+        }
+
+        Console.WriteLine("- контракт связан только с исполнителем принятого отклика;");
+
         contract.Complete();
 
         var reviewForFreelancer = new Review(
