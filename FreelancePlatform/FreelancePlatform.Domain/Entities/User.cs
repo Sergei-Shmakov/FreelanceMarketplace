@@ -71,7 +71,10 @@ public class User : Entity<Guid>
         {
             throw new InvalidReviewException(
                 $"Отзыв №{review.Id} адресован пользователю №{review.TargetUser.Id}, " +
-                $"а не пользователю №{Id}.");
+                $"а не пользователю №{Id}.",
+                review.Contract.Id,
+                review.Reviewer.Id,
+                review.TargetUser.Id);
         }
 
         if (_reviews.Any(existing =>
@@ -80,7 +83,10 @@ public class User : Entity<Guid>
         {
             throw new InvalidReviewException(
                 $"Пользователь №{review.Reviewer.Id} уже оставил отзыв " +
-                $"по контракту №{review.Contract.Id}.");
+                $"по контракту №{review.Contract.Id}.",
+                review.Contract.Id,
+                review.Reviewer.Id,
+                review.TargetUser.Id);
         }
 
         _reviews.Add(review);
