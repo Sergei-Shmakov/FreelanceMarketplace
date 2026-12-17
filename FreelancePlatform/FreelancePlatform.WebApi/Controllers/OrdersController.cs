@@ -11,8 +11,7 @@ namespace FreelancePlatform.WebApi.Controllers;
 [ApiController]
 [Route("api/orders")]
 public sealed class OrdersController(
-    IOrderService orderService,
-    ) : ControllerBase
+    IOrderService orderService) : ControllerBase
 {
     [HttpGet]
     [AllowAnonymous]
