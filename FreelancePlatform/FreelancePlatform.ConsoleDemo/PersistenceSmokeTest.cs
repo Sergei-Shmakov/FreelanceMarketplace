@@ -715,3 +715,41 @@ public static class PersistenceSmokeTest
         try
         {
             _ = new Money(0m);
+            throw new InvalidOperationException("Money принял нулевую сумму.");
+        }
+        catch (InvalidMoneyException)
+        {
+            Console.WriteLine("- Money отклоняет нулевую сумму;");
+        }
+
+        try
+        {
+            _ = new Title(new string('x', TitleValidator.MAX_LENGTH + 1));
+            throw new InvalidOperationException("Title принял значение длиннее допустимого.");
+        }
+        catch (ValueTooLongException)
+        {
+            Console.WriteLine("- Title проверяет максимальную длину;");
+        }
+
+        try
+        {
+            _ = new Skill(id + 9, null!);
+            throw new InvalidOperationException("Skill принял null вместо названия.");
+        }
+        catch (ArgumentNullValueException)
+        {
+            Console.WriteLine("- доменная сущность отклоняет null в обязательном аргументе;");
+        }
+
+        try
+        {
+            client.AddSkill(null!);
+            throw new InvalidOperationException("Коллекция пользователя приняла null.");
+        }
+        catch (ArgumentNullValueException)
+        {
+            Console.WriteLine("- методы коллекций пользователя отклоняют null;");
+        }
+    }
+}
