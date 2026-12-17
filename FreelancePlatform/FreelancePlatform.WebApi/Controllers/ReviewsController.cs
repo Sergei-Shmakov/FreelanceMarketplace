@@ -11,8 +11,7 @@ namespace FreelancePlatform.WebApi.Controllers;
 [Route("api/contracts/{contractId:guid}/reviews")]
 [Authorize]
 public sealed class ReviewsController(
-    IReviewService reviewService,
-    ) : ControllerBase
+    IReviewService reviewService) : ControllerBase
 {
     [HttpPost]
     [ProducesResponseType(typeof(ReviewDto), StatusCodes.Status201Created)]
