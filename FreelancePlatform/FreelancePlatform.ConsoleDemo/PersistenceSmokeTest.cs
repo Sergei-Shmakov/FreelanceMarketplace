@@ -346,6 +346,32 @@ public static class PersistenceSmokeTest
             new PasswordHash("domain-test-hash"),
             UserRole.Freelancer);
 
+        try
+        {
+            client.AddSkill(new Skill(new Title("Недопустимый навык")));
+            throw new InvalidOperationException(
+                "Заказчик смог добавить навык, предназначенный для профиля исполнителя.");
+        }
+        catch (InvalidUserRoleException)
+        {
+            Console.WriteLine("- заказчик не может добавлять навыки;");
+        }
+
+        try
+        {
+            client.AddPortfolioItem(new PortfolioItem(
+                new Title("Недопустимое портфолио"),
+                new Description("Портфолио заказчика."),
+                new ImageUrl("https://example.test/client-portfolio.png")));
+
+            throw new InvalidOperationException(
+                "Заказчик смог добавить элемент портфолио исполнителя.");
+        }
+        catch (InvalidUserRoleException)
+        {
+            Console.WriteLine("- заказчик не может добавлять элементы портфолио;");
+        }
+
         var order = new Order(
             client,
             new Title("Доменная проверка"),
