@@ -724,6 +724,31 @@ public static class PersistenceSmokeTest
 
         try
         {
+            _ = new Money(10.001m);
+            throw new InvalidOperationException(
+                "Money принял сумму с более чем двумя знаками после запятой.");
+        }
+        catch (InvalidMoneyException)
+        {
+            Console.WriteLine("- Money отклоняет точность выше двух знаков после запятой;");
+        }
+
+        try
+        {
+            _ = new Money(10000000000000000m);
+            throw new InvalidOperationException(
+                "Money принял сумму за пределами numeric(18,2).");
+        }
+        catch (InvalidMoneyException)
+        {
+            Console.WriteLine("- Money отклоняет сумму за пределами numeric(18,2);");
+        }
+
+        _ = new Money(9999999999999999.99m);
+        Console.WriteLine("- Money принимает максимальную сумму numeric(18,2);");
+
+        try
+        {
             _ = new Title(new string('x', TitleValidator.MAX_LENGTH + 1));
             throw new InvalidOperationException("Title принял значение длиннее допустимого.");
         }
