@@ -15,7 +15,6 @@ public sealed class FreelancePlatformMappingProfile : Profile
     {
         CreateMap<CreateUserDto, User>()
             .ConstructUsing(source => new User(
-                source.Id,
                 new UserName(source.Name),
                 new Email(source.Email),
                 new PasswordHash(source.PasswordHash),
@@ -30,13 +29,11 @@ public sealed class FreelancePlatformMappingProfile : Profile
 
         CreateMap<AddSkillDto, Skill>()
             .ConstructUsing(source => new Skill(
-                source.Id,
                 new Title(source.Name)))
             .ForAllMembers(options => options.Ignore());
 
         CreateMap<AddPortfolioItemDto, PortfolioItem>()
             .ConstructUsing(source => new PortfolioItem(
-                source.Id,
                 new Title(source.Title),
                 new Description(source.Description),
                 new ImageUrl(source.ImageUrl)))
@@ -56,7 +53,6 @@ public sealed class FreelancePlatformMappingProfile : Profile
 
         CreateMap<CreateOrderDto, Order>()
             .ConstructUsing((source, context) => new Order(
-                source.Id,
                 context.Items["Client"] as User
                     ?? throw new InvalidOperationException("Для создания заказа не передан заказчик."),
                 new Title(source.Title),
@@ -81,7 +77,6 @@ public sealed class FreelancePlatformMappingProfile : Profile
 
         CreateMap<CreateProposalDto, Proposal>()
             .ConstructUsing((source, context) => new Proposal(
-                source.Id,
                 context.Items["Order"] as Order
                     ?? throw new InvalidOperationException("Для создания отклика не передан заказ."),
                 context.Items["Freelancer"] as User
@@ -112,7 +107,6 @@ public sealed class FreelancePlatformMappingProfile : Profile
 
         CreateMap<CreateReviewDto, Review>()
             .ConstructUsing((source, context) => new Review(
-                source.Id,
                 context.Items["Contract"] as Contract
                     ?? throw new InvalidOperationException("Для создания отзыва не передан контракт."),
                 context.Items["Reviewer"] as User
