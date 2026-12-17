@@ -2,10 +2,10 @@ namespace FreelancePlatform.Application.DTOs.Reviews;
 
 public sealed class ReviewDto
 {
-    public int Id { get; set; }
-    public int ContractId { get; set; }
-    public int ReviewerId { get; set; }
-    public int TargetUserId { get; set; }
+    public Guid Id { get; set; }
+    public Guid ContractId { get; set; }
+    public Guid ReviewerId { get; set; }
+    public Guid TargetUserId { get; set; }
     public int Rating { get; set; }
     public string Comment { get; set; } = string.Empty;
 }
