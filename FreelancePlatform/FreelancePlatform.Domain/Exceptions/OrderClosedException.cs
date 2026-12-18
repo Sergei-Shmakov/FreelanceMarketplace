@@ -3,13 +3,20 @@ using FreelancePlatform.Domain.Enums;
 
 namespace FreelancePlatform.Domain.Exceptions;
 
-public class OrderClosedException : DomainException
+/// <summary>
+/// Возникает при попытке отправить или обработать отклик для закрытого заказа.
+/// </summary>
+public sealed class OrderClosedException : DomainException
 {
-    public OrderClosedException(int orderId, OrderStatus status)
+    public Guid OrderId { get; }
+    public OrderStatus Status { get; }
+
+    public OrderClosedException(Guid orderId, OrderStatus status)
         : base(
             $"Невозможно отправить отклик на заказ №{orderId}. " +
-            $"Текущий статус заказа: '{status}'. " +
-            "Отклики принимаются только для открытых заказов.")
+            $"Текущий статус заказа: '{status}'. Отклики принимаются только для открытых заказов.")
     {
+        OrderId = orderId;
+        Status = status;
     }
 }

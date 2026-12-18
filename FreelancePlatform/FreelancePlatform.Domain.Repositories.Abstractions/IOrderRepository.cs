@@ -3,6 +3,6 @@ using FreelancePlatform.Domain.Repositories.Abstractions.Base;
 
 namespace FreelancePlatform.Domain.Repositories.Abstractions;
 
-public interface IOrderRepository : IRepository<Order, int>
+public interface IOrderRepository : IRepository<Order, Guid>
 {
 }

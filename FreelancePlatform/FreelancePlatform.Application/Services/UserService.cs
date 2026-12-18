@@ -26,7 +26,7 @@ public sealed class UserService(
     }
 
     public async Task<UserDto?> GetByIdAsync(
-        int id,
+        Guid id,
         CancellationToken cancellationToken)
     {
         var user = await userRepository.GetByIdAsync(id, cancellationToken);

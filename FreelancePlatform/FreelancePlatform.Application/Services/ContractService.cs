@@ -10,8 +10,8 @@ public sealed class ContractService(
     IMapper mapper) : IContractService
 {
     public async Task<ContractDto> CompleteAsync(
-        int contractId,
-        int clientId,
+        Guid contractId,
+        Guid clientId,
         CancellationToken cancellationToken)
     {
         var contract = await contractRepository.GetByIdAsync(contractId, cancellationToken)

@@ -4,7 +4,7 @@ using FreelancePlatform.Domain.Exceptions;
 
 namespace FreelancePlatform.Domain.Entities;
 
-public class Contract : Entity<int>
+public class Contract : Entity<Guid>
 {
     public Order Order { get; private set; }
     public User Client { get; private set; }
@@ -13,7 +13,6 @@ public class Contract : Entity<int>
     public DateTime StartedAt { get; private set; }
     public DateTime? CompletedAt { get; private set; }
 
-    // Используется ORM при загрузке контракта из базы данных.
     private Contract() : base()
     {
         Order = null!;
@@ -21,15 +20,30 @@ public class Contract : Entity<int>
         Freelancer = null!;
     }
 
-    public Contract(
-        int id,
-        Order order,
-        User client,
-        User freelancer) : base(id)
+    public Contract(Order order, User client, User freelancer)
     {
         Order = order ?? throw new ArgumentNullValueException(nameof(order));
         Client = client ?? throw new ArgumentNullValueException(nameof(client));
         Freelancer = freelancer ?? throw new ArgumentNullValueException(nameof(freelancer));
+
+        if (order.Status != OrderStatus.InProgress)
+            throw new InvalidOperationException("Контракт можно создать только для заказа, принятого в работу.");
+
+        if (client.Id != order.Client.Id)
+            throw new InvalidOperationException("Заказчик контракта должен совпадать с заказчиком заказа.");
+
+        if (freelancer.Role != UserRole.Freelancer)
+            throw new InvalidUserRoleException(freelancer.Id, freelancer.Role, UserRole.Freelancer, "создание контракта");
+
+        var hasAcceptedProposalForFreelancer = order.Proposals.Any(proposal =>
+            proposal.Freelancer.Id == freelancer.Id &&
+            proposal.Status == ProposalStatus.Accepted);
+
+        if (!hasAcceptedProposalForFreelancer)
+        {
+            throw new InvalidOperationException(
+                "Для создания контракта необходимо принять отклик именно выбранного исполнителя.");
+        }
 
         StartedAt = DateTime.UtcNow;
         Status = ContractStatus.InProgress;
@@ -41,18 +55,10 @@ public class Contract : Entity<int>
             throw new ContractAlreadyCompletedException(Id, CompletedAt);
 
         if (Status == ContractStatus.Cancelled)
-        {
-            throw new InvalidOperationException(
-                $"Нельзя завершить отменённый контракт №{Id}.");
-        }
+            throw new InvalidOperationException($"Нельзя завершить отменённый контракт №{Id}.");
 
-        // Сначала проверяем и завершаем заказ, чтобы контракт не получил
-        // статус Completed, если заказ не может быть завершён.
-        if (!Order.Complete())
-        {
-            throw new InvalidOperationException(
-                $"Заказ №{Order.Id} уже завершён, хотя контракт №{Id} ещё не завершён.");
-        }
+        if (!Order.CompleteFromContract())
+            throw new InvalidOperationException($"Заказ №{Order.Id} уже завершён, хотя контракт №{Id} ещё не завершён.");
 
         Status = ContractStatus.Completed;
         CompletedAt = DateTime.UtcNow;

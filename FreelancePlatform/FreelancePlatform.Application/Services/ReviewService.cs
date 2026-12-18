@@ -39,7 +39,10 @@ public sealed class ReviewService(
         else
         {
             throw new InvalidReviewException(
-                "Отзыв могут оставить только участники контракта друг о друге.");
+                "Отзыв могут оставить только участники контракта друг о друге.",
+                contract.Id,
+                dto.ReviewerId,
+                dto.TargetUserId);
         }
 
         // Загружаем коллекцию отзывов целевого пользователя, чтобы доменная
@@ -64,7 +67,7 @@ public sealed class ReviewService(
     }
 
     public async Task<IReadOnlyCollection<ReviewDto>> GetForUserAsync(
-        int userId,
+        Guid userId,
         CancellationToken cancellationToken)
     {
         var user = await userRepository.GetByIdAsync(userId, cancellationToken)

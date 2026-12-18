@@ -5,7 +5,7 @@ namespace FreelancePlatform.Application.DTOs.Users;
 
 public sealed class UserDto
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Email { get; set; } = string.Empty;
     public UserRole Role { get; set; }
@@ -17,13 +17,13 @@ public sealed class UserDto
 
 public sealed class SkillDto
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
 }
 
 public sealed class PortfolioItemDto
 {
-    public int Id { get; set; }
+    public Guid Id { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public string ImageUrl { get; set; } = string.Empty;

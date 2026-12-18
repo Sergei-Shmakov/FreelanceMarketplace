@@ -11,9 +11,9 @@ namespace FreelancePlatform.WebApi.Controllers;
 [Authorize(Roles = nameof(UserRole.Client))]
 public sealed class ContractsController(IContractService contractService) : ControllerBase
 {
-    [HttpPost("{id:int}/complete")]
+    [HttpPost("{id:guid}/complete")]
     public async Task<IActionResult> Complete(
-        int id,
+        Guid id,
         CancellationToken cancellationToken)
     {
         var contract = await contractService.CompleteAsync(

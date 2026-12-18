@@ -1,7 +1,6 @@
 using FreelancePlatform.Application.DTOs.Users;
 using FreelancePlatform.Application.Interfaces;
 using FreelancePlatform.Domain.Enums;
-using FreelancePlatform.Domain.Repositories.Abstractions;
 using FreelancePlatform.WebApi.Extensions;
 using FreelancePlatform.WebApi.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -14,8 +13,7 @@ namespace FreelancePlatform.WebApi.Controllers;
 [Authorize]
 public sealed class UsersController(
     IUserService userService,
-    IReviewService reviewService,
-    IIdGenerator idGenerator) : ControllerBase
+    IReviewService reviewService) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyCollection<UserDto>), StatusCodes.Status200OK)]
@@ -25,22 +23,22 @@ public sealed class UsersController(
         return Ok(await userService.GetAllAsync(cancellationToken));
     }
 
-    [HttpGet("{id:int}")]
+    [HttpGet("{id:guid}")]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<UserDto>> GetById(
-        int id,
+        Guid id,
         CancellationToken cancellationToken)
     {
         var user = await userService.GetByIdAsync(id, cancellationToken);
         return user is null ? NotFound() : Ok(user);
     }
 
-    [HttpGet("{id:int}/reviews")]
+    [HttpGet("{id:guid}/reviews")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(IReadOnlyCollection<FreelancePlatform.Application.DTOs.Reviews.ReviewDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetReviews(
-        int id,
+        Guid id,
         CancellationToken cancellationToken)
     {
         return Ok(await reviewService.GetForUserAsync(id, cancellationToken));
@@ -56,7 +54,6 @@ public sealed class UsersController(
         var userId = User.GetUserId();
         var skill = await userService.AddSkillAsync(new AddSkillDto
         {
-            Id = await idGenerator.NextIdAsync(cancellationToken),
             UserId = userId,
             Name = request.Name
         }, cancellationToken);
@@ -74,7 +71,6 @@ public sealed class UsersController(
         var userId = User.GetUserId();
         var item = await userService.AddPortfolioItemAsync(new AddPortfolioItemDto
         {
-            Id = await idGenerator.NextIdAsync(cancellationToken),
             UserId = userId,
             Title = request.Title,
             Description = request.Description,

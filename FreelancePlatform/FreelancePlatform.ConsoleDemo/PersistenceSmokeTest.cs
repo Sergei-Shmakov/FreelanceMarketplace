@@ -35,35 +35,31 @@ public static class PersistenceSmokeTest
 
         try
         {
-            var id = Random.Shared.Next(1_000_000, 1_500_000_000);
+            var id = Guid.NewGuid();
 
             var client = new User(
-                id,
                 new UserName("Тестовый заказчик"),
                 new Email($"client-{id}@example.test"),
                 new PasswordHash("smoke-test-hash"),
                 UserRole.Client);
 
             var freelancer = new User(
-                id + 1,
                 new UserName("Тестовый исполнитель"),
                 new Email($"freelancer-{id}@example.test"),
                 new PasswordHash("smoke-test-hash"),
                 UserRole.Freelancer);
 
             freelancer.AddSkill(new Skill(
-                id + 2,
                 new Title("Тестовый навык")));
 
             freelancer.AddPortfolioItem(new PortfolioItem(
-                id + 3,
                 new Title("Тестовый проект"),
                 new Description("Элемент портфолио для проверки сохранения."),
                 new ImageUrl("https://example.test/portfolio.png")));
 
             var userRepository = new EFUserRepository(context);
 
-            var missingUser = await userRepository.GetByIdAsync(id + 9, CancellationToken.None);
+            var missingUser = await userRepository.GetByIdAsync(Guid.NewGuid(), CancellationToken.None);
             if (missingUser is not null)
             {
                 throw new InvalidOperationException(
@@ -93,7 +89,6 @@ public static class PersistenceSmokeTest
             }
 
             loadedFreelancer.AddSkill(new Skill(
-                id + 6,
                 new Title("Дополнительный тестовый навык")));
 
             if (!await userRepository.UpdateAsync(loadedFreelancer, CancellationToken.None))
@@ -112,7 +107,6 @@ public static class PersistenceSmokeTest
             }
 
             var order = new Order(
-                id + 4,
                 loadedClient,
                 new Title("Проверка сохранения заказа"),
                 new Description("Тестовая запись, которая будет отменена транзакцией."),
@@ -120,7 +114,6 @@ public static class PersistenceSmokeTest
                 new CategoryName("Тестирование"));
 
             order.AddProposal(new Proposal(
-                id + 5,
                 order,
                 loadedFreelancer,
                 new Description("Тестовый отклик."),
@@ -145,7 +138,6 @@ public static class PersistenceSmokeTest
             // Проверяем ограничение PostgreSQL напрямую, минуя доменный метод AddProposal.
             // Это подтверждает, что уникальность защищена не только кодом Domain.
             var duplicateProposal = new Proposal(
-                id + 8,
                 loadedOrder,
                 loadedOrder.Proposals.Single().Freelancer,
                 new Description("Повторный тестовый отклик."),
@@ -174,7 +166,7 @@ public static class PersistenceSmokeTest
 
             // Приём отклика переводит заказ в работу и создаёт контракт.
             var acceptedProposal = loadedOrder.Proposals.Single();
-            var contract = loadedOrder.AcceptProposal(acceptedProposal, id + 10);
+            var contract = loadedOrder.AcceptProposal(acceptedProposal);
             context.Contracts.Add(contract);
 
             if (!await orderRepository.UpdateAsync(loadedOrder, CancellationToken.None))
@@ -216,19 +208,17 @@ public static class PersistenceSmokeTest
                 ?? throw new InvalidOperationException("Не удалось загрузить контракт для отзывов.");
 
             var reviewForFreelancer = new Review(
-                id + 20,
                 reviewContract,
                 reviewContract.Client,
                 reviewContract.Freelancer,
-                5,
+                new Rating(5),
                 new ReviewComment("Отличная работа."));
 
             var reviewForClient = new Review(
-                id + 21,
                 reviewContract,
                 reviewContract.Freelancer,
                 reviewContract.Client,
-                4,
+                new Rating(4),
                 new ReviewComment("Хорошая коммуникация."));
 
             reviewContract.Freelancer.AddReview(reviewForFreelancer);
@@ -277,11 +267,10 @@ public static class PersistenceSmokeTest
 
             // Проверяем уникальное ограничение БД напрямую, обходя User.AddReview.
             var duplicateReview = new Review(
-                id + 22,
                 trackedReviewContract,
                 trackedReviewContract.Client,
                 trackedReviewContract.Freelancer,
-                3,
+                new Rating(3),
                 new ReviewComment("Повторный отзыв для проверки ограничения БД."));
 
             context.Reviews.Add(duplicateReview);
@@ -305,7 +294,6 @@ public static class PersistenceSmokeTest
             context.ChangeTracker.Clear();
 
             var duplicateEmailUser = new User(
-                id + 7,
                 new UserName("Дубликат Email"),
                 new Email($"client-{id}@example.test"),
                 new PasswordHash("smoke-test-hash"),
@@ -344,24 +332,47 @@ public static class PersistenceSmokeTest
 
     private static void VerifyDomainRules()
     {
-        var id = Random.Shared.Next(1_000_000, 1_500_000_000);
+        var id = Guid.NewGuid();
 
         var client = new User(
-            id,
             new UserName("Проверка домена"),
             new Email($"domain-client-{id}@example.test"),
             new PasswordHash("domain-test-hash"),
             UserRole.Client);
 
         var freelancer = new User(
-            id + 1,
             new UserName("Проверка исполнителя"),
             new Email($"domain-freelancer-{id}@example.test"),
             new PasswordHash("domain-test-hash"),
             UserRole.Freelancer);
 
+        try
+        {
+            client.AddSkill(new Skill(new Title("Недопустимый навык")));
+            throw new InvalidOperationException(
+                "Заказчик смог добавить навык, предназначенный для профиля исполнителя.");
+        }
+        catch (InvalidUserRoleException)
+        {
+            Console.WriteLine("- заказчик не может добавлять навыки;");
+        }
+
+        try
+        {
+            client.AddPortfolioItem(new PortfolioItem(
+                new Title("Недопустимое портфолио"),
+                new Description("Портфолио заказчика."),
+                new ImageUrl("https://example.test/client-portfolio.png")));
+
+            throw new InvalidOperationException(
+                "Заказчик смог добавить элемент портфолио исполнителя.");
+        }
+        catch (InvalidUserRoleException)
+        {
+            Console.WriteLine("- заказчик не может добавлять элементы портфолио;");
+        }
+
         var order = new Order(
-            id + 2,
             client,
             new Title("Доменная проверка"),
             new Description("Проверка бизнес-правил без обращения к БД."),
@@ -369,7 +380,6 @@ public static class PersistenceSmokeTest
             new CategoryName("Тестирование"));
 
         var proposal = new Proposal(
-            id + 3,
             order,
             freelancer,
             new Description("Первый отклик."),
@@ -377,10 +387,23 @@ public static class PersistenceSmokeTest
 
         order.AddProposal(proposal);
 
+        var secondFreelancer = new User(
+            new UserName("Второй исполнитель"),
+            new Email($"second-freelancer-{id}@example.test"),
+            new PasswordHash("domain-test-hash"),
+            UserRole.Freelancer);
+
+        var secondProposal = new Proposal(
+            order,
+            secondFreelancer,
+            new Description("Второй отклик."),
+            new Money(95m));
+
+        order.AddProposal(secondProposal);
+
         try
         {
             order.AddProposal(new Proposal(
-                id + 4,
                 order,
                 freelancer,
                 new Description("Повторный отклик."),
@@ -395,7 +418,6 @@ public static class PersistenceSmokeTest
         }
 
         var anotherOrder = new Order(
-            id + 5,
             client,
             new Title("Другой заказ"),
             new Description("Заказ для проверки принадлежности отклика."),
@@ -404,7 +426,7 @@ public static class PersistenceSmokeTest
 
         try
         {
-            anotherOrder.AcceptProposal(proposal, id + 6);
+            anotherOrder.AcceptProposal(proposal);
 
             throw new InvalidOperationException(
                 "Домен разрешил принять отклик, принадлежащий другому заказу.");
@@ -415,7 +437,6 @@ public static class PersistenceSmokeTest
         }
 
         var foreignProposalWithSameId = new Proposal(
-            proposal.Id,
             anotherOrder,
             freelancer,
             new Description("Отклик с совпадающим идентификатором из другого заказа."),
@@ -423,7 +444,7 @@ public static class PersistenceSmokeTest
 
         try
         {
-            order.AcceptProposal(foreignProposalWithSameId, id + 10);
+            order.AcceptProposal(foreignProposalWithSameId);
 
             throw new InvalidOperationException(
                 "Домен принял одноимённый отклик, принадлежащий другому заказу.");
@@ -433,16 +454,29 @@ public static class PersistenceSmokeTest
             Console.WriteLine("- домен проверяет заказ даже при совпадении ID отклика;");
         }
 
-        var incompleteContract = new Contract(id + 12, anotherOrder, client, freelancer);
+        var incompleteOrder = new Order(
+            client,
+            new Title("Незавершённый контракт"),
+            new Description("Контракт создан для проверки запрета раннего отзыва."),
+            new Money(150m),
+            new CategoryName("Тестирование"));
+
+        var incompleteProposal = new Proposal(
+            incompleteOrder,
+            freelancer,
+            new Description("Отклик для незавершённого контракта."),
+            new Money(140m));
+
+        incompleteOrder.AddProposal(incompleteProposal);
+        var incompleteContract = incompleteOrder.AcceptProposal(incompleteProposal);
 
         try
         {
             _ = new Review(
-                id + 13,
                 incompleteContract,
                 client,
                 freelancer,
-                5,
+                new Rating(5),
                 new ReviewComment("Слишком ранний отзыв."));
 
             throw new InvalidOperationException(
@@ -453,15 +487,39 @@ public static class PersistenceSmokeTest
             Console.WriteLine("- отзыв нельзя оставить до завершения контракта;");
         }
 
-        var contract = order.AcceptProposal(proposal, id + 7);
+        var contract = order.AcceptProposal(proposal);
+
+        if (secondProposal.Status != ProposalStatus.Rejected)
+        {
+            throw new InvalidOperationException(
+                "После принятия одного отклика остальные ожидающие отклики должны быть отклонены.");
+        }
+
+        var contractCannotUseDifferentFreelancer = false;
+        try
+        {
+            _ = new Contract(order, client, secondFreelancer);
+        }
+        catch (InvalidOperationException)
+        {
+            contractCannotUseDifferentFreelancer = true;
+        }
+
+        if (!contractCannotUseDifferentFreelancer)
+        {
+            throw new InvalidOperationException(
+                "Домен разрешил создать контракт с исполнителем, чей отклик не был принят.");
+        }
+
+        Console.WriteLine("- контракт связан только с исполнителем принятого отклика;");
+
         contract.Complete();
 
         var reviewForFreelancer = new Review(
-            id + 14,
             contract,
             client,
             freelancer,
-            5,
+            new Rating(5),
             new ReviewComment("Отличная работа."));
 
         freelancer.AddReview(reviewForFreelancer);
@@ -484,11 +542,10 @@ public static class PersistenceSmokeTest
         try
         {
             freelancer.AddReview(new Review(
-                id + 15,
                 contract,
                 client,
                 freelancer,
-                4,
+                new Rating(4),
                 new ReviewComment("Повторный отзыв.")));
 
             throw new InvalidOperationException(
@@ -502,22 +559,20 @@ public static class PersistenceSmokeTest
         try
         {
             _ = new Review(
-                id + 18,
                 contract,
                 client,
                 freelancer,
-                0,
+                new Rating(0),
                 new ReviewComment("Некорректная оценка."));
 
             throw new InvalidOperationException("Домен разрешил оценку меньше 1.");
         }
-        catch (InvalidRatingException)
+        catch (InvalidRatingValueException)
         {
             Console.WriteLine("- оценка отзыва должна находиться в диапазоне от 1 до 5;");
         }
 
         var outsider = new User(
-            id + 16,
             new UserName("Посторонний пользователь"),
             new Email($"outsider-{id}@example.test"),
             new PasswordHash("domain-test-hash"),
@@ -526,11 +581,10 @@ public static class PersistenceSmokeTest
         try
         {
             _ = new Review(
-                id + 17,
                 contract,
                 outsider,
                 freelancer,
-                5,
+                new Rating(5),
                 new ReviewComment("Чужой отзыв."));
 
             throw new InvalidOperationException(
@@ -541,15 +595,25 @@ public static class PersistenceSmokeTest
             Console.WriteLine("- отзыв доступен только участникам контракта;");
         }
 
-        if (proposal.Accept())
-            throw new InvalidOperationException("Повторное принятие уже принятого отклика изменило его статус.");
+        var acceptedProposalCannotBeAcceptedAgain = false;
+        try
+        {
+            order.AcceptProposal(proposal);
+        }
+        catch (OrderClosedException)
+        {
+            acceptedProposalCannotBeAcceptedAgain = true;
+        }
+
+        if (!acceptedProposalCannotBeAcceptedAgain)
+            throw new InvalidOperationException("Домен разрешил повторно принять отклик после закрытия заказа.");
 
         var acceptedProposalCannotBeRejected = false;
         try
         {
-            proposal.Reject();
+            order.RejectProposal(proposal);
         }
-        catch (InvalidOperationException)
+        catch (OrderClosedException)
         {
             acceptedProposalCannotBeRejected = true;
         }
@@ -557,7 +621,7 @@ public static class PersistenceSmokeTest
         if (!acceptedProposalCannotBeRejected)
             throw new InvalidOperationException("Домен разрешил отклонить уже принятый отклик.");
 
-        Console.WriteLine("- повторное принятие не меняет статус, принятый отклик нельзя отклонить;");
+        Console.WriteLine("- повторное принятие и отклонение принятого отклика запрещены;");
 
         try
         {
@@ -572,7 +636,6 @@ public static class PersistenceSmokeTest
         }
 
         var rejectedProposal = new Proposal(
-            id + 11,
             anotherOrder,
             freelancer,
             new Description("Отклик для проверки отклонения."),
@@ -580,16 +643,16 @@ public static class PersistenceSmokeTest
 
         anotherOrder.AddProposal(rejectedProposal);
 
-        if (!rejectedProposal.Reject())
+        if (!anotherOrder.RejectProposal(rejectedProposal))
             throw new InvalidOperationException("Первое отклонение отклика не изменило статус.");
 
-        if (rejectedProposal.Reject())
+        if (anotherOrder.RejectProposal(rejectedProposal))
             throw new InvalidOperationException("Повторное отклонение изменило статус.");
 
         var rejectedProposalCannotBeAccepted = false;
         try
         {
-            rejectedProposal.Accept();
+            anotherOrder.AcceptProposal(rejectedProposal);
         }
         catch (InvalidOperationException)
         {
@@ -601,25 +664,24 @@ public static class PersistenceSmokeTest
 
         Console.WriteLine("- отклонённый отклик нельзя принять, повторное отклонение не меняет статус;");
 
-        var openOrderCannotBeCompleted = false;
+        var contractCannotBeCreatedForOpenOrder = false;
         try
         {
-            anotherOrder.Complete();
+            _ = new Contract(anotherOrder, client, freelancer);
         }
         catch (InvalidOperationException)
         {
-            openOrderCannotBeCompleted = true;
+            contractCannotBeCreatedForOpenOrder = true;
         }
 
-        if (!openOrderCannotBeCompleted)
-            throw new InvalidOperationException("Домен разрешил завершить открытый заказ.");
+        if (!contractCannotBeCreatedForOpenOrder)
+            throw new InvalidOperationException("Домен разрешил создать контракт для открытого заказа.");
 
-        Console.WriteLine("- заказ нельзя завершить до перехода в статус InProgress;");
+        Console.WriteLine("- контракт нельзя создать до принятия отклика;");
 
         try
         {
             order.AddProposal(new Proposal(
-                id + 8,
                 order,
                 freelancer,
                 new Description("Отклик после завершения заказа."),
@@ -640,6 +702,16 @@ public static class PersistenceSmokeTest
         }
 
         Console.WriteLine("- Value Objects сравниваются по значению;");
+
+        if (new Rating(4) != new Rating(4) ||
+            new Rating(1).Value != RatingValidator.MIN_VALUE ||
+            new Rating(5).Value != RatingValidator.MAX_VALUE)
+        {
+            throw new InvalidOperationException(
+                "Rating некорректно сравнивается по значению или нарушает границы диапазона.");
+        }
+
+        Console.WriteLine("- Rating сравнивается по значению и принимает границы от 1 до 5;");
 
         try
         {
@@ -675,6 +747,31 @@ public static class PersistenceSmokeTest
 
         try
         {
+            _ = new Money(10.001m);
+            throw new InvalidOperationException(
+                "Money принял сумму с более чем двумя знаками после запятой.");
+        }
+        catch (InvalidMoneyException)
+        {
+            Console.WriteLine("- Money отклоняет точность выше двух знаков после запятой;");
+        }
+
+        try
+        {
+            _ = new Money(10000000000000000m);
+            throw new InvalidOperationException(
+                "Money принял сумму за пределами numeric(18,2).");
+        }
+        catch (InvalidMoneyException)
+        {
+            Console.WriteLine("- Money отклоняет сумму за пределами numeric(18,2);");
+        }
+
+        _ = new Money(9999999999999999.99m);
+        Console.WriteLine("- Money принимает максимальную сумму numeric(18,2);");
+
+        try
+        {
             _ = new Title(new string('x', TitleValidator.MAX_LENGTH + 1));
             throw new InvalidOperationException("Title принял значение длиннее допустимого.");
         }
@@ -685,7 +782,7 @@ public static class PersistenceSmokeTest
 
         try
         {
-            _ = new Skill(id + 9, null!);
+            _ = new Skill(null!);
             throw new InvalidOperationException("Skill принял null вместо названия.");
         }
         catch (ArgumentNullValueException)

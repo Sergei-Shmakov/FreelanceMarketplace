@@ -2,7 +2,6 @@ namespace FreelancePlatform.Application.DTOs.Users;
 
 public sealed class AddSkillDto
 {
-    public int Id { get; set; }
-    public int UserId { get; set; }
+    public Guid UserId { get; set; }
     public string Name { get; set; } = string.Empty;
 }

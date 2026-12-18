@@ -6,28 +6,18 @@ using Microsoft.EntityFrameworkCore;
 namespace FreelancePlatform.Infrastructure.EntityFramework.Repositories;
 
 public sealed class EFUserRepository(ApplicationDbContext context)
-    : EFRepository<User, int>(context), IUserRepository
+    : EFRepository<User, Guid>(context), IUserRepository
 {
     private DbSet<User> Users => Context.Set<User>();
 
-    public Task<User?> GetByEmailAsync(
-        string email,
-        CancellationToken cancellationToken)
+    public Task<User?> GetByEmailAsync(string email, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
-
         var normalizedEmail = new Email(email.Trim().ToLowerInvariant());
-
-        // Email хранится через EF ValueConverter, поэтому сравниваем сам Value Object,
-        // а EF Core преобразует правую часть в строковое значение столбца.
-        return Users.FirstOrDefaultAsync(
-            user => user.Email == normalizedEmail,
-            cancellationToken);
+        return Users.FirstOrDefaultAsync(user => user.Email == normalizedEmail, cancellationToken);
     }
 
-    public override Task<User?> GetByIdAsync(
-        int id,
-        CancellationToken cancellationToken)
+    public override Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
         return Users
             .Include("_skills")
@@ -55,19 +45,12 @@ public sealed class EFUserRepository(ApplicationDbContext context)
         return await query.ToListAsync(cancellationToken);
     }
 
-    public override async Task<bool> UpdateAsync(
-        User user,
-        CancellationToken cancellationToken)
+    public override async Task<bool> UpdateAsync(User user, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(user);
 
         if (Context.Entry(user).State == EntityState.Detached)
-        {
-            throw new InvalidOperationException(
-                "Нельзя обновить пользователя, который не отслеживается текущим DbContext. " +
-                "Сначала получите пользователя через GetByIdAsync этого репозитория, " +
-                "измените его и вызовите UpdateAsync.");
-        }
+            throw new InvalidOperationException("Нельзя обновить пользователя, который не отслеживается текущим DbContext.");
 
         return await Context.SaveChangesAsync(cancellationToken) > 0;
     }

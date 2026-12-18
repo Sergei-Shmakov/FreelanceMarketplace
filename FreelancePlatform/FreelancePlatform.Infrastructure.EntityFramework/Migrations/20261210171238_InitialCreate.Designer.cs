@@ -27,20 +27,20 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
 
             modelBuilder.Entity("FreelancePlatform.Domain.Entities.Contract", b =>
                 {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
-                    b.Property<int>("ClientId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("FreelancerId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("FreelancerId")
+                        .HasColumnType("uuid");
 
-                    b.Property<int>("OrderId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("StartedAt")
                         .HasColumnType("timestamp with time zone");
@@ -62,8 +62,8 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
 
             modelBuilder.Entity("FreelancePlatform.Domain.Entities.Order", b =>
                 {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
                     b.Property<decimal>("Budget")
                         .HasColumnType("numeric(18,2)");
@@ -73,8 +73,8 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
-                    b.Property<int>("ClientId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("ClientId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -98,8 +98,8 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
 
             modelBuilder.Entity("FreelancePlatform.Domain.Entities.PortfolioItem", b =>
                 {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -116,8 +116,8 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -128,19 +128,19 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
 
             modelBuilder.Entity("FreelancePlatform.Domain.Entities.Proposal", b =>
                 {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
-                    b.Property<int>("FreelancerId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("FreelancerId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Message")
                         .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
-                    b.Property<int>("OrderId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid");
 
                     b.Property<decimal>("ProposedPrice")
                         .HasColumnType("numeric(18,2)");
@@ -159,25 +159,25 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
 
             modelBuilder.Entity("FreelancePlatform.Domain.Entities.Review", b =>
                 {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Comment")
                         .IsRequired()
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
-                    b.Property<int>("ContractId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("ContractId")
+                        .HasColumnType("uuid");
 
                     b.Property<int>("Rating")
                         .HasColumnType("integer");
 
-                    b.Property<int>("ReviewerId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("ReviewerId")
+                        .HasColumnType("uuid");
 
-                    b.Property<int>("TargetUserId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("TargetUserId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -195,16 +195,16 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
 
             modelBuilder.Entity("FreelancePlatform.Domain.Entities.Skill", b =>
                 {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
@@ -215,8 +215,8 @@ namespace FreelancePlatform.Infrastructure.EntityFramework.Migrations
 
             modelBuilder.Entity("FreelancePlatform.Domain.Entities.User", b =>
                 {
-                    b.Property<int>("Id")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Email")
                         .IsRequired()

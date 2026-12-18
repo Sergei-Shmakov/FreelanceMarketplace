@@ -5,7 +5,7 @@ using FreelancePlatform.ValueObjects.Objects;
 
 namespace FreelancePlatform.Domain.Entities;
 
-public class User : Entity<int>
+public class User : Entity<Guid>
 {
     private readonly List<Skill> _skills = [];
     private readonly List<PortfolioItem> _portfolio = [];
@@ -23,9 +23,8 @@ public class User : Entity<int>
     public decimal Rating =>
         _reviews.Count == 0
             ? 0m
-            : Math.Round(_reviews.Average(x => (decimal)x.Rating), 2);
+            : Math.Round(_reviews.Average(x => (decimal)x.Rating.Value), 2);
 
-    // Используется ORM при загрузке пользователя из базы данных.
     private User() : base()
     {
         Name = null!;
@@ -34,11 +33,10 @@ public class User : Entity<int>
     }
 
     public User(
-        int id,
         UserName name,
         Email email,
         PasswordHash passwordHash,
-        UserRole role) : base(id)
+        UserRole role)
     {
         Name = name ?? throw new ArgumentNullValueException(nameof(name));
         Email = email ?? throw new ArgumentNullValueException(nameof(email));
@@ -51,6 +49,7 @@ public class User : Entity<int>
         if (skill is null)
             throw new ArgumentNullValueException(nameof(skill));
 
+        EnsureFreelancerRole("добавление навыка");
         _skills.Add(skill);
     }
 
@@ -59,6 +58,7 @@ public class User : Entity<int>
         if (item is null)
             throw new ArgumentNullValueException(nameof(item));
 
+        EnsureFreelancerRole("добавление элемента портфолио");
         _portfolio.Add(item);
     }
 
@@ -71,7 +71,10 @@ public class User : Entity<int>
         {
             throw new InvalidReviewException(
                 $"Отзыв №{review.Id} адресован пользователю №{review.TargetUser.Id}, " +
-                $"а не пользователю №{Id}.");
+                $"а не пользователю №{Id}.",
+                review.Contract.Id,
+                review.Reviewer.Id,
+                review.TargetUser.Id);
         }
 
         if (_reviews.Any(existing =>
@@ -80,9 +83,18 @@ public class User : Entity<int>
         {
             throw new InvalidReviewException(
                 $"Пользователь №{review.Reviewer.Id} уже оставил отзыв " +
-                $"по контракту №{review.Contract.Id}.");
+                $"по контракту №{review.Contract.Id}.",
+                review.Contract.Id,
+                review.Reviewer.Id,
+                review.TargetUser.Id);
         }
 
         _reviews.Add(review);
+    }
+
+    private void EnsureFreelancerRole(string operation)
+    {
+        if (Role != UserRole.Freelancer)
+            throw new InvalidUserRoleException(Id, Role, UserRole.Freelancer, operation);
     }
 }

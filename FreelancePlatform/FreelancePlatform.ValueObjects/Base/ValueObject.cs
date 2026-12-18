@@ -4,6 +4,7 @@ namespace FreelancePlatform.ValueObjects.Base;
 
 /// <summary>
 /// Базовый класс объекта-значения.
+/// Равенство определяется типом конкретного Value Object и его значением.
 /// </summary>
 public abstract class ValueObject<T> : IEquatable<ValueObject<T>>
 {
@@ -19,10 +20,10 @@ public abstract class ValueObject<T> : IEquatable<ValueObject<T>>
     }
 
     public override string ToString()
-        => Value!.ToString() ?? GetType().ToString();
+        => Value?.ToString() ?? GetType().ToString();
 
     public override int GetHashCode()
-        => Value!.GetHashCode();
+        => HashCode.Combine(GetType(), EqualityComparer<T>.Default.GetHashCode(Value!));
 
     public override bool Equals(object? other)
         => Equals(other as ValueObject<T>);
@@ -35,10 +36,8 @@ public abstract class ValueObject<T> : IEquatable<ValueObject<T>>
         if (ReferenceEquals(this, other))
             return true;
 
-        if (GetType() != other.GetType())
-            return false;
-
-        return other.Value!.Equals(Value);
+        return GetType() == other.GetType()
+            && EqualityComparer<T>.Default.Equals(Value, other.Value);
     }
 
     public static bool operator ==(ValueObject<T>? left, ValueObject<T>? right)

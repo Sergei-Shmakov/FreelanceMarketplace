@@ -4,11 +4,11 @@ namespace FreelancePlatform.WebApi.Extensions;
 
 public static class ClaimsPrincipalExtensions
 {
-    public static int GetUserId(this ClaimsPrincipal principal)
+    public static Guid GetUserId(this ClaimsPrincipal principal)
     {
         var rawId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (!int.TryParse(rawId, out var userId) || userId <= 0)
+        if (!Guid.TryParse(rawId, out var userId) || userId == Guid.Empty)
             throw new UnauthorizedAccessException("В токене отсутствует корректный ID пользователя.");
 
         return userId;

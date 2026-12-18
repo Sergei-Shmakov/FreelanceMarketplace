@@ -35,7 +35,7 @@ public sealed class OrderService(
     }
 
     public async Task<OrderDto?> GetByIdAsync(
-        int id,
+        Guid id,
         CancellationToken cancellationToken)
     {
         var order = await orderRepository.GetByIdAsync(id, cancellationToken);
@@ -76,9 +76,9 @@ public sealed class OrderService(
     }
 
     public async Task<ProposalDto> RejectProposalAsync(
-        int orderId,
-        int proposalId,
-        int clientId,
+        Guid orderId,
+        Guid proposalId,
+        Guid clientId,
         CancellationToken cancellationToken)
     {
         var order = await orderRepository.GetByIdAsync(orderId, cancellationToken)
@@ -91,7 +91,7 @@ public sealed class OrderService(
             ?? throw new KeyNotFoundException(
                 $"Отклик с ID={proposalId} не найден в заказе с ID={orderId}.");
 
-        var statusChanged = proposal.Reject();
+        var statusChanged = order.RejectProposal(proposal);
 
         if (statusChanged &&
             !await orderRepository.UpdateAsync(order, cancellationToken))
@@ -103,10 +103,9 @@ public sealed class OrderService(
     }
 
     public async Task<ContractDto> AcceptProposalAsync(
-        int orderId,
-        int proposalId,
-        int clientId,
-        int contractId,
+        Guid orderId,
+        Guid proposalId,
+        Guid clientId,
         CancellationToken cancellationToken)
     {
         var order = await orderRepository.GetByIdAsync(orderId, cancellationToken)
@@ -119,7 +118,7 @@ public sealed class OrderService(
             ?? throw new KeyNotFoundException(
                 $"Отклик с ID={proposalId} не найден в заказе с ID={orderId}.");
 
-        var contract = order.AcceptProposal(proposal, contractId);
+        var contract = order.AcceptProposal(proposal);
 
         // Репозитории должны использовать один scoped ApplicationDbContext.
         // AddAsync сохраняет контракт и отслеживаемые изменения заказа/отклика одним SaveChanges.

@@ -46,11 +46,10 @@ public static class ApplicationPersistenceSmokeTest
 
         try
         {
-            var id = Random.Shared.Next(1_000_000, 1_500_000_000);
+            var id = Guid.NewGuid();
 
             var client = await userService.CreateAsync(new CreateUserDto
             {
-                Id = id,
                 Name = "Application заказчик",
                 Email = $"application-client-{id}@example.test",
                 PasswordHash = "application-smoke-hash",
@@ -59,7 +58,6 @@ public static class ApplicationPersistenceSmokeTest
 
             var freelancer = await userService.CreateAsync(new CreateUserDto
             {
-                Id = id + 1,
                 Name = "Application исполнитель",
                 Email = $"application-freelancer-{id}@example.test",
                 PasswordHash = "application-smoke-hash",
@@ -68,7 +66,33 @@ public static class ApplicationPersistenceSmokeTest
 
             Console.WriteLine("- UserService создаёт пользователей через репозитории;");
 
-            if (await userService.GetByIdAsync(int.MaxValue, cancellationToken) is not null)
+            await AssertThrowsAsync<InvalidUserRoleException>(
+                async () =>
+                {
+                    await userService.AddSkillAsync(new AddSkillDto
+                    {
+                        UserId = client.Id,
+                        Name = "Недопустимый навык заказчика"
+                    }, cancellationToken);
+                },
+                "заказчик не может добавлять навыки");
+
+            await AssertThrowsAsync<InvalidUserRoleException>(
+                async () =>
+                {
+                    await userService.AddPortfolioItemAsync(new AddPortfolioItemDto
+                    {
+                        UserId = client.Id,
+                        Title = "Недопустимое портфолио заказчика",
+                        Description = "Проверка ограничения роли.",
+                        ImageUrl = "https://example.test/client-portfolio.png"
+                    }, cancellationToken);
+                },
+                "заказчик не может добавлять элементы портфолио");
+
+            Console.WriteLine("- UserService запрещает заказчику добавлять навыки и портфолио;");
+
+            if (await userService.GetByIdAsync(Guid.NewGuid(), cancellationToken) is not null)
             {
                 throw new InvalidOperationException(
                     "UserService должен возвращать null для отсутствующего пользователя.");
@@ -79,7 +103,6 @@ public static class ApplicationPersistenceSmokeTest
                 {
                     await orderService.CreateAsync(new CreateOrderDto
                     {
-                        Id = id + 11,
                         ClientId = freelancer.Id,
                         Title = "Недопустимый заказ",
                         Description = "Исполнитель не должен создавать заказ.",
@@ -94,14 +117,12 @@ public static class ApplicationPersistenceSmokeTest
 
             var skill = await userService.AddSkillAsync(new AddSkillDto
             {
-                Id = id + 7,
                 UserId = freelancer.Id,
                 Name = "Application C#"
             }, cancellationToken);
 
             var portfolioItem = await userService.AddPortfolioItemAsync(new AddPortfolioItemDto
             {
-                Id = id + 8,
                 UserId = freelancer.Id,
                 Title = "Application Portfolio",
                 Description = "Портфолио, добавленное через прикладной сервис.",
@@ -119,7 +140,6 @@ public static class ApplicationPersistenceSmokeTest
 
             var createdOrder = await orderService.CreateAsync(new CreateOrderDto
             {
-                Id = id + 2,
                 ClientId = client.Id,
                 Title = "Проверка Application Layer",
                 Description = "Заказ для сквозной проверки прикладных сервисов.",
@@ -141,7 +161,6 @@ public static class ApplicationPersistenceSmokeTest
                 {
                     await orderService.AddProposalAsync(new CreateProposalDto
                     {
-                        Id = id + 12,
                         OrderId = createdOrder.Id,
                         FreelancerId = client.Id,
                         Message = "Заказчик не должен отправлять отклик.",
@@ -154,7 +173,6 @@ public static class ApplicationPersistenceSmokeTest
 
             var proposal = await orderService.AddProposalAsync(new CreateProposalDto
             {
-                Id = id + 3,
                 OrderId = createdOrder.Id,
                 FreelancerId = freelancer.Id,
                 Message = "Готов выполнить тестовую работу.",
@@ -177,18 +195,14 @@ public static class ApplicationPersistenceSmokeTest
                     await orderService.AcceptProposalAsync(
                         createdOrder.Id,
                         proposal.Id,
-                        freelancer.Id,
-                        id + 16,
-                        cancellationToken);
+                        freelancer.Id, cancellationToken);
                 },
                 "исполнитель не может принять отклик");
 
             var contract = await orderService.AcceptProposalAsync(
                 createdOrder.Id,
                 proposal.Id,
-                client.Id,
-                id + 4,
-                cancellationToken);
+                client.Id, cancellationToken);
 
             if (contract.Status != ContractStatus.InProgress)
             {
@@ -224,7 +238,6 @@ public static class ApplicationPersistenceSmokeTest
 
             var clientReview = await reviewService.AddAsync(new CreateReviewDto
             {
-                Id = id + 5,
                 ContractId = contract.Id,
                 ReviewerId = client.Id,
                 TargetUserId = freelancer.Id,
@@ -234,7 +247,6 @@ public static class ApplicationPersistenceSmokeTest
 
             var freelancerReview = await reviewService.AddAsync(new CreateReviewDto
             {
-                Id = id + 6,
                 ContractId = contract.Id,
                 ReviewerId = freelancer.Id,
                 TargetUserId = client.Id,
@@ -252,7 +264,6 @@ public static class ApplicationPersistenceSmokeTest
 
             var rejectedOrder = await orderService.CreateAsync(new CreateOrderDto
             {
-                Id = id + 9,
                 ClientId = client.Id,
                 Title = "Проверка отклонения отклика",
                 Description = "Второй заказ для проверки RejectProposalAsync.",
@@ -262,7 +273,6 @@ public static class ApplicationPersistenceSmokeTest
 
             var pendingProposal = await orderService.AddProposalAsync(new CreateProposalDto
             {
-                Id = id + 10,
                 OrderId = rejectedOrder.Id,
                 FreelancerId = freelancer.Id,
                 Message = "Отклик для проверки отклонения.",
@@ -395,8 +405,7 @@ public static class ApplicationPersistenceSmokeTest
                 {
                     await orderService.CreateAsync(new CreateOrderDto
                     {
-                        Id = id + 13,
-                        ClientId = int.MaxValue,
+                        ClientId = Guid.NewGuid(),
                         Title = "Заказ с отсутствующим заказчиком",
                         Description = "Проверка обработки отсутствующего заказчика.",
                         Budget = 100m,
@@ -410,8 +419,7 @@ public static class ApplicationPersistenceSmokeTest
                 {
                     await orderService.AddProposalAsync(new CreateProposalDto
                     {
-                        Id = id + 14,
-                        OrderId = int.MaxValue,
+                        OrderId = Guid.NewGuid(),
                         FreelancerId = freelancer.Id,
                         Message = "Отклик для отсутствующего заказа.",
                         ProposedPrice = 100m
@@ -422,7 +430,7 @@ public static class ApplicationPersistenceSmokeTest
             await AssertThrowsAsync<KeyNotFoundException>(
                 async () =>
                 {
-                    await contractService.CompleteAsync(int.MaxValue, client.Id, cancellationToken);
+                    await contractService.CompleteAsync(Guid.NewGuid(), client.Id, cancellationToken);
                 },
                 "завершение отсутствующего контракта");
 
@@ -431,8 +439,7 @@ public static class ApplicationPersistenceSmokeTest
                 {
                     await reviewService.AddAsync(new CreateReviewDto
                     {
-                        Id = id + 15,
-                        ContractId = int.MaxValue,
+                        ContractId = Guid.NewGuid(),
                         ReviewerId = client.Id,
                         TargetUserId = freelancer.Id,
                         Rating = 5,
@@ -444,7 +451,7 @@ public static class ApplicationPersistenceSmokeTest
             await AssertThrowsAsync<KeyNotFoundException>(
                 async () =>
                 {
-                    await reviewService.GetForUserAsync(int.MaxValue, cancellationToken);
+                    await reviewService.GetForUserAsync(Guid.NewGuid(), cancellationToken);
                 },
                 "получение отзывов отсутствующего пользователя");
 

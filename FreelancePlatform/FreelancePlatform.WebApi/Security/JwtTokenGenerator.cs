@@ -22,7 +22,7 @@ public sealed class JwtTokenGenerator
     }
 
     public (string Token, DateTime ExpiresAt) Create(
-        int userId,
+        Guid userId,
         string email,
         UserRole role)
     {
