@@ -20,10 +20,17 @@ public sealed class ReviewsController(
         [FromBody] CreateReviewRequest request,
         CancellationToken cancellationToken)
     {
+        if (contractId == Guid.Empty)
+            return BadRequest(new { message = "Укажите корректный ID контракта." });
+
+        var reviewerId = User.GetUserId();
+        if (request.TargetUserId == Guid.Empty)
+            return BadRequest(new { message = "Укажите ID второго участника контракта в формате GUID." });
+
         var review = await reviewService.AddAsync(new CreateReviewDto
         {
             ContractId = contractId,
-            ReviewerId = User.GetUserId(),
+            ReviewerId = reviewerId,
             TargetUserId = request.TargetUserId,
             Rating = request.Rating,
             Comment = request.Comment
