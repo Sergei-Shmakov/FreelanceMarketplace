@@ -18,8 +18,24 @@ public sealed class ReviewService(
     {
         ArgumentNullException.ThrowIfNull(dto);
 
+        if (dto.ContractId == Guid.Empty)
+            throw new InvalidReviewException("Не указан корректный ID контракта.");
+
+        if (dto.ReviewerId == Guid.Empty)
+            throw new InvalidReviewException("Не удалось определить автора отзыва из токена.");
+
+        if (dto.TargetUserId == Guid.Empty)
+            throw new InvalidReviewException("Не указан получатель отзыва.");
+
         var contract = await contractRepository.GetByIdAsync(dto.ContractId, cancellationToken)
             ?? throw new KeyNotFoundException($"Контракт с ID={dto.ContractId} не найден.");
+
+        if (contract.Status != FreelancePlatform.Domain.Enums.ContractStatus.Completed)
+            throw new InvalidReviewException(
+                "Оставить отзыв можно только после завершения контракта.",
+                contract.Id,
+                dto.ReviewerId,
+                dto.TargetUserId);
 
         User reviewer;
         User targetUser;
