@@ -4,7 +4,7 @@
 @orderId = REPLACE_WITH_ORDER_ID
 @proposalId = REPLACE_WITH_PROPOSAL_ID
 @contractId = REPLACE_WITH_CONTRACT_ID
-@targetUserId = 2
+@targetUserId = REPLACE_WITH_OTHER_CONTRACT_PARTICIPANT_GUID
 
 ### Health
 GET {{baseUrl}}/health
@@ -73,13 +73,15 @@ Authorization: Bearer {{clientToken}}
 POST {{baseUrl}}/api/contracts/{{contractId}}/complete
 Authorization: Bearer {{clientToken}}
 
-### Add a review (contract participant)
+### Add a review (contract participant). The targetUserId must be the OTHER participant of this contract.
+### For a client token, use the freelancer ID. For a freelancer token, use the client ID.
+### Use a GUID copied from the created contract or GET /api/users; do not use an integer.
 POST {{baseUrl}}/api/contracts/{{contractId}}/reviews
 Authorization: Bearer {{clientToken}}
 Content-Type: application/json
 
 {
-  "targetUserId": {{targetUserId}},
+  "targetUserId": "{{targetUserId}}",
   "rating": 5,
   "comment": "Отличная работа."
 }
